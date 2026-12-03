@@ -39,3 +39,6 @@ desktop.ini
 
 # configuración local de Claude Code
 .claude/settings.local.json
+
+# base local de desarrollo (PGlite)
+/.datos/
