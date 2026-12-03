@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { Producto, Proveedor, Rubro } from './catalogo'
 
 /** Un valor suelto que la caja guarda entre sesiones (por ejemplo, la fecha de la última sincronización). */
 export interface Meta {
@@ -6,11 +7,28 @@ export interface Meta {
   valor: unknown
 }
 
-/** La base local de la caja, en IndexedDB. La caja vende con estos datos aunque no haya red. */
-export const db = new Dexie('kiosco') as Dexie & {
+export type BaseLocal = Dexie & {
   meta: EntityTable<Meta, 'clave'>
+  /** El catálogo como lo bajó de la API. La venta lee solo de acá: no espera a la red. */
+  productos: EntityTable<Producto, 'id'>
+  rubros: EntityTable<Rubro, 'id'>
+  proveedores: EntityTable<Proveedor, 'id'>
 }
 
-db.version(1).stores({
-  meta: '&clave'
-})
+/** Abre la base local de la caja, en IndexedDB. Los tests le pasan otro nombre para empezar de cero. */
+export function crearBaseLocal(nombre = 'kiosco'): BaseLocal {
+  const db = new Dexie(nombre) as BaseLocal
+  db.version(1).stores({
+    meta: '&clave'
+  })
+  // `*codigos` indexa cada código de barras del producto: el lector encuentra el producto con un `where`.
+  db.version(2).stores({
+    productos: '&id, *codigos, nombre',
+    rubros: '&id, nombre',
+    proveedores: '&id, nombre'
+  })
+  return db
+}
+
+/** La base local de la caja. La caja vende con estos datos aunque no haya red. */
+export const db = crearBaseLocal()

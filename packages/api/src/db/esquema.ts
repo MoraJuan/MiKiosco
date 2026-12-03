@@ -5,6 +5,7 @@ import {
   check,
   index,
   integer,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -27,6 +28,8 @@ import {
 const centavos = (nombre: string) => bigint(nombre, { mode: 'number' })
 const momento = (nombre: string) => timestamp(nombre, { withTimezone: true, mode: 'date' })
 const creadoEn = () => momento('creado_en').notNull().defaultNow()
+/** Cuándo cambió por última vez: la caja baja solo lo que cambió desde su última sincronización. */
+const actualizadoEn = () => momento('actualizado_en').notNull().defaultNow()
 const comercioId = () =>
   uuid('comercio_id')
     .notNull()
@@ -73,9 +76,14 @@ export const rubros = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     comercioId: comercioId(),
-    nombre: text('nombre').notNull()
+    nombre: text('nombre').notNull(),
+    activo: boolean('activo').notNull().default(true),
+    actualizadoEn: actualizadoEn()
   },
-  (t) => [unique('rubros_comercio_nombre_uq').on(t.comercioId, t.nombre)]
+  (t) => [
+    unique('rubros_comercio_nombre_uq').on(t.comercioId, t.nombre),
+    index('rubros_comercio_actualizado_idx').on(t.comercioId, t.actualizadoEn)
+  ]
 )
 
 export const proveedores = pgTable(
@@ -85,9 +93,14 @@ export const proveedores = pgTable(
     comercioId: comercioId(),
     nombre: text('nombre').notNull(),
     telefono: text('telefono'),
-    notas: text('notas')
+    notas: text('notas'),
+    activo: boolean('activo').notNull().default(true),
+    actualizadoEn: actualizadoEn()
   },
-  (t) => [index('proveedores_comercio_idx').on(t.comercioId)]
+  (t) => [
+    index('proveedores_comercio_idx').on(t.comercioId),
+    index('proveedores_comercio_actualizado_idx').on(t.comercioId, t.actualizadoEn)
+  ]
 )
 
 export const productos = pgTable(
@@ -99,14 +112,18 @@ export const productos = pgTable(
     rubroId: uuid('rubro_id').references(() => rubros.id),
     proveedorId: uuid('proveedor_id').references(() => proveedores.id),
     costoCentavos: centavos('costo_centavos'),
+    /** El margen sobre el costo, en porcentaje, con el que se calcula el precio. */
+    margenPorcentaje: numeric('margen_porcentaje', { precision: 7, scale: 2, mode: 'number' }),
     precioCentavos: centavos('precio_centavos').notNull(),
     /** Unidades en stock; null si el comercio no lleva stock de este producto. */
     stock: integer('stock'),
     stockMinimo: integer('stock_minimo'),
+    /** Se muestra como botón en la venta: para lo que no tiene código (pan, cigarrillos sueltos). */
+    accesoDirecto: boolean('acceso_directo').notNull().default(false),
+    /** La baja es lógica: un producto dado de baja no se borra (las ventas viejas lo nombran). */
     activo: boolean('activo').notNull().default(true),
     creadoEn: creadoEn(),
-    /** Para que la caja baje solo lo que cambió desde la última sincronización. */
-    actualizadoEn: momento('actualizado_en').notNull().defaultNow()
+    actualizadoEn: actualizadoEn()
   },
   (t) => [
     index('productos_comercio_idx').on(t.comercioId),
