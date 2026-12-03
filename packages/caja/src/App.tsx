@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { textoConexion, useConexion } from './estado/conexion'
 import { irA, PANTALLAS, pantallaDeTecla, usePantalla } from './estado/navegacion'
 import { Productos } from './pantallas/productos/Productos'
-import { Venta } from './pantallas/Venta'
+import { Venta } from './pantallas/venta/Venta'
 
 export function App() {
   const conexion = useConexion((s) => s.conexion)
@@ -45,7 +45,7 @@ export function App() {
       </header>
       {/* Las pantallas quedan montadas: cambiar con F1/F2 no pierde lo que se estaba tipeando. */}
       <main className="pantalla" hidden={pantalla !== 'venta'}>
-        <Venta />
+        <Venta activa={pantalla === 'venta'} />
       </main>
       <main className="pantalla" hidden={pantalla !== 'productos'}>
         <Productos activa={pantalla === 'productos'} />

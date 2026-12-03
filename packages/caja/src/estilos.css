@@ -55,7 +55,8 @@
   --text-xl: 1.53rem;
   --text-2xl: 1.836rem;
   --text-3xl: 2.2rem;
-  --text-total: 4rem;
+  /* El total se achica en pantallas de 1024 (las PCs viejas) para entrar entero en su columna. */
+  --text-total: clamp(2.75rem, 4.4vw, 4rem);
 
   /* Espacios. Nada de largos sueltos: siempre un token. */
   --space-3xs: 2px;
@@ -80,6 +81,10 @@
   --dur-micro: 120ms;
   --dur-short: 220ms;
 
+  /* La columna del total y el cobro en la venta. */
+  --ancho-lateral: 24rem;
+
+  --z-dropdown: 100;
   --z-sticky: 200;
   --z-sticky-nav: 300;
 }
@@ -560,12 +565,108 @@ select.entrada {
 
 /* ---------- Venta ---------- */
 
+/* Dos columnas: a la izquierda el campo y los renglones; a la derecha, fija, el total (o el cobro). */
 .venta {
+  display: grid;
+  gap: var(--space-lg);
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, var(--ancho-lateral));
+  align-items: start;
+}
+
+.venta__principal {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.venta__lateral {
+  position: sticky;
+  top: calc(var(--alto-control) + var(--space-lg) * 2);
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.lateral__titulo {
+  font-size: var(--text-md);
+  color: var(--color-ink-2);
+}
+
+/* El campo del lector: grande. Los resultados se abren debajo del aviso, encima de los renglones, sin empujarlos. */
+.escaneo {
+  position: relative;
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.escaneo__entrada {
+  min-height: var(--alto-control-grande);
+  font-size: var(--text-2xl);
+}
+
+.escaneo__aviso {
+  min-height: 1lh;
+  font-size: var(--text-md);
+  color: var(--color-ink-2);
+}
+
+.escaneo__aviso--error {
+  color: var(--color-error);
+  font-weight: var(--peso-fuerte);
+}
+
+.resultados {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: var(--z-dropdown);
+  margin: 0;
+  padding: var(--space-2xs) 0;
+  list-style: none;
+  border: var(--rule-hair) solid var(--color-muted);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+}
+
+.resultados__opcion {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-end;
-  min-height: 100%;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-md);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+.resultados__opcion[aria-selected='true'] {
+  background: var(--color-accent-wash);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+/* Los renglones de la venta: letra grande, se leen del otro lado del mostrador. */
+.tabla--venta td {
+  padding-block: var(--space-sm);
+  font-size: var(--text-lg);
+}
+
+.tabla--venta td:last-child {
+  font-weight: var(--peso-fuerte);
+}
+
+.tabla--venta tbody tr {
+  cursor: pointer;
+}
+
+.items-vacio {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+/* El total: un pozo teñido, sin borde. */
+.total-bloque {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper-2);
 }
 
 .total-etiqueta {
@@ -577,6 +678,195 @@ select.entrada {
   font-size: var(--text-total);
   font-weight: var(--peso-fuerte);
   line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.boton--cobrar {
+  min-height: var(--alto-control-grande);
+  font-size: var(--text-lg);
+}
+
+.boton--primario .tecla {
+  border-color: var(--color-accent-ink);
+}
+
+/* Lo que queda a la vista al guardar la venta: el vuelto, grande. */
+.venta-hecha {
+  display: grid;
+  gap: var(--space-2xs);
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.venta-hecha__titulo {
+  color: var(--color-ink-2);
+}
+
+.venta-hecha__vuelto {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+  font-size: var(--text-xl);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-accent);
+}
+
+.venta-hecha__vuelto .monto {
+  font-size: var(--text-3xl);
+  white-space: nowrap;
+}
+
+.accesos {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.accesos__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.acceso {
+  display: grid;
+  gap: var(--space-2xs);
+  min-height: var(--alto-control-grande);
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--rule-hair) solid var(--color-muted);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .acceso:hover {
+    background: var(--color-paper-2);
+  }
+}
+
+.acceso:active {
+  transform: translateY(1px);
+}
+
+.acceso__nombre {
+  font-weight: var(--peso-fuerte);
+  overflow-wrap: anywhere;
+}
+
+.acceso__pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+/* El cobro ocupa el lugar del total. */
+.cobro {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper-2);
+}
+
+.cobro__titulo {
+  font-size: var(--text-xl);
+}
+
+.cobro__cifras {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+}
+
+.cobro__cifras div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-md);
+  font-size: var(--text-lg);
+}
+
+.cobro__cifras dd {
+  margin: 0;
+}
+
+.cobro__falta {
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  font-weight: var(--peso-fuerte);
+}
+
+.cobro__falta dd {
+  font-size: var(--text-3xl);
+}
+
+.medios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.medio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--alto-control);
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--color-muted);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.medio[aria-checked='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  font-weight: var(--peso-fuerte);
+}
+
+.atajos--columna {
+  display: grid;
+}
+
+/* Últimas ventas: ocupan el lugar de los renglones. */
+.ultimas {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.ultimas__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.ultimas__titulo {
+  font-size: var(--text-xl);
+}
+
+.ultimas__lista {
+  overflow-x: auto;
+  border-radius: var(--radius-control);
+  outline-offset: 4px;
+}
+
+@media (max-width: 60rem) {
+  .venta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .venta__lateral {
+    position: static;
+  }
 }
 
 /* ---------- Productos ---------- */
