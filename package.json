@@ -1,0 +1,15 @@
+{
+  "name": "kiosco",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Punto de venta offline para kioscos y almacenes",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

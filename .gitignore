@@ -1,0 +1,41 @@
+# dependencias
+node_modules/
+
+# builds
+out/
+dist/
+release/
+src-tauri/target/
+*.tsbuildinfo
+
+# logs
+*.log
+npm-debug.log*
+
+# secretos y entorno local (certificados de ARCA y tokens de Mercado Pago nunca van al repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+
+# documentos de planificación: los planes viven en los issues
+*.docx
+
+# bases locales de prueba
+*.db
+*.sqlite
+/scratch/
+
+# editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# configuración local de Claude Code
+.claude/settings.local.json
