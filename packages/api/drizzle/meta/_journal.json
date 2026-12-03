@@ -22,6 +22,13 @@
       "when": 1796325186234,
       "tag": "0002_ventas_desde_la_caja",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796338361059,
+      "tag": "0003_arqueos_de_turno",
+      "breakpoints": true
     }
   ]
 }

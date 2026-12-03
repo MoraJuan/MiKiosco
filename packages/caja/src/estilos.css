@@ -1002,8 +1002,122 @@ select.entrada {
   margin-top: calc(var(--text-sm) * 1.5 + var(--space-2xs));
 }
 
+/* ---------- Caja (F3): apertura, movimientos, cierre y arqueo ---------- */
+
+.turno {
+  display: grid;
+  grid-template-columns: var(--ancho-formulario) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+/* Al cerrar, la tabla del arqueo necesita cuatro columnas: el panel se ensancha. */
+.turno--cerrando {
+  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+}
+
+.turno__detalle {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.turno__detalle .lateral__titulo:not(:first-child) {
+  margin-top: var(--space-lg);
+}
+
+.etiqueta-cuerpo {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.tabla__numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabla th.tabla__numero {
+  text-align: right;
+}
+
+/* El encabezado de fila (el medio) lleva la misma línea que las celdas, no la del encabezado de la tabla. */
+.tabla tbody th {
+  border-bottom-color: var(--color-rule);
+  font-weight: var(--peso-normal);
+  text-align: left;
+}
+
+.tabla tfoot th,
+.tabla tfoot td {
+  padding: var(--space-xs) var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-muted);
+  border-bottom: 0;
+  font-weight: var(--peso-fuerte);
+  text-align: left;
+}
+
+.tabla tfoot td {
+  text-align: right;
+}
+
+.tabla--arqueo td {
+  padding-inline: var(--space-2xs);
+}
+
+.tabla--arqueo .entrada {
+  min-width: 0;
+}
+
+/* La diferencia del arqueo: falta en el color de error, sobra en el de aviso, justo en el de éxito. Siempre con
+   el signo escrito, así no depende solo del color. */
+.diferencia {
+  font-weight: var(--peso-fuerte);
+}
+
+.diferencia--falta {
+  color: var(--color-error);
+}
+
+.diferencia--sobra {
+  color: var(--color-warning-ink);
+}
+
+.diferencia--justa {
+  color: var(--color-success);
+}
+
+.cierres {
+  display: grid;
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.cierre {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.cierre__resumen {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: var(--alto-control);
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+}
+
+.cierre[open] {
+  padding-bottom: var(--space-md);
+}
+
+.cierre__movimientos {
+  margin: var(--space-sm) 0 0;
+  padding-left: var(--space-lg);
+  color: var(--color-ink-2);
+}
+
 @media (max-width: 60rem) {
-  .productos {
+  .productos,
+  .turno {
     grid-template-columns: minmax(0, 1fr);
   }
   .panel-carga {

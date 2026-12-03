@@ -164,6 +164,25 @@ export const turnos = pgTable(
   (t) => [index('turnos_comercio_idx').on(t.comercioId), index('turnos_caja_idx').on(t.cajaId)]
 )
 
+/**
+ * El arqueo de un turno cerrado, un renglón por medio de pago: lo que la caja calculó que tenía que haber y lo
+ * que se contó. Queda como lo vio quien cerró; un reporte puede recalcularlo con las ventas.
+ */
+export const arqueosDeTurno = pgTable(
+  'arqueos_de_turno',
+  {
+    comercioId: comercioId(),
+    turnoId: uuid('turno_id')
+      .notNull()
+      .references(() => turnos.id),
+    medio: text('medio').$type<MedioDePago>().notNull(),
+    esperadoCentavos: centavos('esperado_centavos').notNull(),
+    contadoCentavos: centavos('contado_centavos').notNull(),
+    diferenciaCentavos: centavos('diferencia_centavos').notNull()
+  },
+  (t) => [primaryKey({ columns: [t.turnoId, t.medio] }), index('arqueos_de_turno_comercio_idx').on(t.comercioId)]
+)
+
 export type TipoMovimientoCaja = 'ingreso' | 'egreso'
 
 /** Entradas y salidas de efectivo que no son ventas: cambio, pago a un proveedor, retiro. */

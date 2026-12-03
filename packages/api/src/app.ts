@@ -4,6 +4,7 @@ import { autenticarCaja } from './cajas'
 import { rutasDelCatalogo } from './catalogo'
 import { comercios } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
+import { rutasDeTurnos } from './turnos'
 import { rutasDeVentas } from './ventas'
 
 export type EstadoBase = 'ok' | 'error'
@@ -35,6 +36,7 @@ export function crearApp({ db }: Dependencias) {
     })
     .route('/', rutasDelCatalogo(db, cajaAutenticada))
     .route('/', rutasDeVentas(db, cajaAutenticada))
+    .route('/', rutasDeTurnos(db, cajaAutenticada))
 }
 
 async function estadoDeLaBase(db: BaseDeDatos): Promise<EstadoBase> {
