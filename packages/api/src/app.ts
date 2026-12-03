@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { autenticarCaja } from './cajas'
+import { rutasDelCatalogo } from './catalogo'
 import { comercios } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 
@@ -31,6 +32,7 @@ export function crearApp({ db }: Dependencias) {
       if (!comercio) return c.json({ error: 'Comercio no encontrado' }, 404)
       return c.json(comercio, 200)
     })
+    .route('/', rutasDelCatalogo(db, cajaAutenticada))
 }
 
 async function estadoDeLaBase(db: BaseDeDatos): Promise<EstadoBase> {
