@@ -104,7 +104,10 @@ export function procesarLinea(linea: string, resultadoElegido: ProductoVendible 
     const entrada = leerEntrada(linea)
     switch (entrada.tipo) {
       case 'cobrar':
-        cobrar()
+        // Con el cobro ya abierto, este Enter llegó al campo antes de que el cobro tomara el foco (se apretó
+        // Enter seguido): hace lo mismo que en el cobro, pagar justo lo que falta con el medio elegido.
+        if (get().cobro) await pagar()
+        else cobrar()
         return
       case 'invalida':
         set({ aviso: { tipo: 'error', texto: entrada.error } })
