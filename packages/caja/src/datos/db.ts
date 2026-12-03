@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Producto, Proveedor, Rubro } from './catalogo'
+import type { VentaGuardada } from './ventas'
 
 /** Un valor suelto que la caja guarda entre sesiones (por ejemplo, la fecha de la última sincronización). */
 export interface Meta {
@@ -13,6 +14,8 @@ export type BaseLocal = Dexie & {
   productos: EntityTable<Producto, 'id'>
   rubros: EntityTable<Rubro, 'id'>
   proveedores: EntityTable<Proveedor, 'id'>
+  /** Las ventas de esta caja. Solo se agregan; `subida` dice si ya llegaron a la nube. */
+  ventas: EntityTable<VentaGuardada, 'id'>
 }
 
 /** Abre la base local de la caja, en IndexedDB. Los tests le pasan otro nombre para empezar de cero. */
@@ -26,6 +29,10 @@ export function crearBaseLocal(nombre = 'kiosco'): BaseLocal {
     productos: '&id, *codigos, nombre',
     rubros: '&id, nombre',
     proveedores: '&id, nombre'
+  })
+  // Las ventas, por fecha para listar las últimas, por la que anulan y por si falta subirlas.
+  db.version(3).stores({
+    ventas: '&id, fecha, anulaVentaId, subida'
   })
   return db
 }
