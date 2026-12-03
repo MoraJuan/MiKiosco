@@ -1,20 +1,45 @@
+import { eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
+import { autenticarCaja } from './cajas'
+import { comercios } from './db/esquema'
+import type { BaseDeDatos } from './db/tipos'
 
-export type EstadoBase = 'ok' | 'sin configurar' | 'error'
+export type EstadoBase = 'ok' | 'error'
 
 /** Lo que la API necesita del mundo de afuera. En producción lo arma `index.ts`; en los tests, cada test. */
 export interface Dependencias {
-  estadoDeLaBase: () => Promise<EstadoBase>
+  db: BaseDeDatos
 }
 
 /**
  * Las rutas de la API. Este archivo no importa nada de Node ni del driver de la base,
  * así la caja puede importar `AppType` y usar el cliente tipado de Hono (`hc`).
  */
-export function crearApp(deps: Dependencias) {
-  return new Hono().basePath('/api').get('/salud', async (c) => {
-    return c.json({ ok: true, base: await deps.estadoDeLaBase() })
-  })
+export function crearApp({ db }: Dependencias) {
+  const cajaAutenticada = autenticarCaja(db)
+
+  return new Hono()
+    .basePath('/api')
+    .get('/salud', async (c) => {
+      return c.json({ ok: true, base: await estadoDeLaBase(db) })
+    })
+    .get('/comercio', cajaAutenticada, async (c) => {
+      const [comercio] = await db
+        .select({ id: comercios.id, nombre: comercios.nombre })
+        .from(comercios)
+        .where(eq(comercios.id, c.get('caja').comercioId))
+      if (!comercio) return c.json({ error: 'Comercio no encontrado' }, 404)
+      return c.json(comercio, 200)
+    })
+}
+
+async function estadoDeLaBase(db: BaseDeDatos): Promise<EstadoBase> {
+  try {
+    await db.execute(sql`select 1`)
+    return 'ok'
+  } catch {
+    return 'error'
+  }
 }
 
 export type AppType = ReturnType<typeof crearApp>
