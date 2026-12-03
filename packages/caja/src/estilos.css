@@ -1,86 +1,721 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · idea: "a counter tool read from a metre away, driven by the scanner and the keyboard" · vibe: "plain, sturdy, legible, shop-counter green"
+ * paper: oklch(97.2% 0.006 155) · accent: oklch(50% 0.13 152) · display: Atkinson Hyperlegible Next · body: Atkinson Hyperlegible Next · outlier: Atkinson Hyperlegible Mono (prices and barcodes only)
+ * nav: top bar, wordmark + F-key tabs + connection status · signature: the barcode field, scanned first, set big in mono · states: loading, empty, empty search, error, offline
+ * axes: light/grotesk-sans/chromatic-green · posture: restrained (the bar is a declared field colour, not accent) · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, an app shell is a top bar by convention; kept it and put the variety in the scan-first form and the mono price column */
+
+/*
+ * El sistema de diseño de la caja. Todo color, fuente, espacio y radio sale de estos tokens:
+ * las pantallas nuevas (venta, caja, sincronización) los reutilizan en vez de inventar valores.
+ * Reglas: OKLCH con neutros teñidos hacia el verde de la marca, un solo acento, foco visible al instante,
+ * montos en mono con cifras tabulares, controles de 40px, todo operable con teclado.
+ */
+
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
+
 :root {
-  --fondo: #f6f4ef;
-  --tinta: #1c1c1a;
-  --tinta-suave: #6b6a64;
-  --marca: #1f3a2e;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--tinta);
-  background: var(--fondo);
+  /* Color: papel, tinta y neutros teñidos (tono 155); un acento verde; la barra es el campo de la marca. */
+  --color-paper: oklch(97.2% 0.006 155);
+  --color-paper-2: oklch(94.6% 0.009 155);
+  --color-paper-3: oklch(91.5% 0.012 155);
+  --color-rule: oklch(88% 0.012 155);
+  --color-muted: oklch(50% 0.016 155);
+  --color-ink-2: oklch(37% 0.016 155);
+  --color-ink: oklch(21% 0.014 155);
+  --color-accent: oklch(48% 0.13 152);
+  --color-accent-hover: oklch(42% 0.12 152);
+  --color-accent-ink: oklch(98.5% 0.006 152);
+  --color-accent-wash: oklch(93.5% 0.035 152);
+  --color-focus: oklch(52% 0.19 150);
+  --color-field: oklch(30% 0.045 158);
+  --color-field-2: oklch(36% 0.045 158);
+  --color-field-ink: oklch(96% 0.012 155);
+  --color-field-muted: oklch(80% 0.03 155);
+  --color-focus-on-field: oklch(86% 0.14 150);
+  --color-error: oklch(50% 0.19 27);
+  --color-error-wash: oklch(95.5% 0.025 27);
+  --color-warning: oklch(80% 0.13 78);
+  --color-warning-ink: oklch(28% 0.06 70);
+  --color-warning-wash: oklch(95.5% 0.04 85);
+  --color-success: oklch(48% 0.12 150);
+
+  /* Tipografía: una familia legible a un metro; la mono solo para precios y códigos de barra. */
+  --font-body: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-outlier: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+  --peso-normal: 400;
+  --peso-fuerte: 700;
+
+  /* Escala de texto 1.2 desde 17px: se lee de pie, del otro lado del mostrador. */
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.275rem;
+  --text-xl: 1.53rem;
+  --text-2xl: 1.836rem;
+  --text-3xl: 2.2rem;
+  --text-total: 4rem;
+
+  /* Espacios. Nada de largos sueltos: siempre un token. */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+
+  /* Controles de app: 40px de alto, 48px el campo principal de una pantalla (el código, el total). */
+  --alto-control: 40px;
+  --alto-control-grande: 52px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --ancho-formulario: 27rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  scrollbar-color: var(--color-muted) var(--color-paper);
 }
 
 body {
   margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: var(--peso-normal);
+  line-height: 1.5;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--color-accent);
 }
 
+::selection {
+  background: var(--color-accent-wash);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--peso-fuerte);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Montos y códigos: mono, cifras tabulares, alineados a la derecha en columnas. */
+.monto,
+.codigo {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Un dato chico al lado de otro: "acceso directo", "y 2 más". */
+.etiqueta-suave {
+  margin-left: var(--space-xs);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+/* Una tecla, como aparece en el teclado. */
+.tecla {
+  display: inline-block;
+  min-width: 2.1em;
+  padding: 0 var(--space-2xs);
+  border: var(--rule-hair) solid currentColor;
+  border-radius: var(--radius-control);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ---------- La estructura: barra arriba, pantalla abajo ---------- */
+
 .caja {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
 }
 
 .barra {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-nav);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 1.25rem;
-  background: var(--marca);
-  color: var(--fondo);
+  gap: var(--space-lg);
+  padding: var(--space-xs) var(--space-lg);
+  background: var(--color-field);
+  color: var(--color-field-ink);
+}
+
+.barra :focus-visible {
+  outline-color: var(--color-focus-on-field);
 }
 
 .marca {
-  font-weight: 700;
-  font-size: 1.125rem;
-  letter-spacing: 0.02em;
+  font-weight: var(--peso-fuerte);
+  font-size: var(--text-lg);
+}
+
+.navegacion {
+  display: flex;
+  gap: var(--space-2xs);
+  margin-right: auto;
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--alto-control);
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-field-muted);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .pestana:hover {
+    background: var(--color-field-2);
+    color: var(--color-field-ink);
+  }
+}
+
+.pestana[aria-current='page'] {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: var(--peso-fuerte);
 }
 
 .conexion {
-  font-size: 0.875rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  background: var(--color-field-2);
+  color: var(--color-field-ink);
 }
 
-.conexion::before {
+.conexion--sin-red,
+.conexion--sin-api {
+  background: var(--color-warning);
+  color: var(--color-warning-ink);
+  font-weight: var(--peso-fuerte);
+}
+
+.pantalla {
+  min-width: 0;
+  padding: var(--space-lg);
+}
+
+/* ---------- Controles ---------- */
+
+.boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--alto-control);
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-muted);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: var(--peso-fuerte);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+/* El blanco del puntero llega a 44px aunque el botón mida 40. */
+.boton::before {
   content: '';
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.5rem;
-  border-radius: 50%;
-  background: var(--tinta-suave);
+  position: absolute;
+  inset: calc(var(--space-3xs) * -1);
 }
 
-.conexion--conectada::before {
-  background: #6fd39a;
+@media (hover: hover) {
+  .boton:hover:not(:disabled) {
+    background: var(--color-paper-2);
+  }
+  .boton--primario:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
 }
 
-.conexion--sin-red::before,
-.conexion--sin-api::before {
-  background: #f0b44c;
+.boton:active:not(:disabled) {
+  transform: translateY(1px);
 }
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.boton--primario {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.boton--texto {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+}
+
+.boton--peligro {
+  color: var(--color-error);
+}
+
+.campo {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.campo__etiqueta {
+  font-size: var(--text-sm);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-ink-2);
+}
+
+/* La línea de ayuda o de error: siempre reserva su lugar, así nada salta al aparecer un error. */
+.campo__ayuda {
+  min-height: 1lh;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.campo__ayuda--error {
+  color: var(--color-error);
+  font-weight: var(--peso-fuerte);
+}
+
+.entrada {
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--color-muted);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  outline: 2px solid transparent;
+  outline-offset: -3px;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.entrada:focus-visible {
+  outline-color: var(--color-focus);
+  border-color: var(--color-ink-2);
+}
+
+@media (hover: hover) {
+  .entrada:hover:not(:focus-visible):not(:disabled) {
+    background: var(--color-paper-2);
+  }
+}
+
+.entrada::placeholder {
+  color: var(--color-muted);
+}
+
+.entrada[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.entrada:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.entrada--grande {
+  min-height: var(--alto-control-grande);
+  font-size: var(--text-xl);
+}
+
+.entrada--monto {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+select.entrada {
+  cursor: pointer;
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-height: var(--alto-control);
+  padding-top: var(--space-xs);
+  cursor: pointer;
+}
+
+.casilla__ayuda {
+  display: block;
+}
+
+.casilla input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: var(--space-3xs) 0 0;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ---------- Avisos ---------- */
+
+.aviso {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.aviso--error {
+  background: var(--color-error-wash);
+  color: var(--color-error);
+  font-weight: var(--peso-fuerte);
+}
+
+.aviso--sin-conexion {
+  background: var(--color-warning-wash);
+  color: var(--color-warning-ink);
+}
+
+.aviso--separado {
+  margin-bottom: var(--space-lg);
+}
+
+/* Un aviso con su acción a la derecha (Reintentar). */
+.fila-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.aviso--hecho {
+  background: var(--color-accent-wash);
+  color: var(--color-ink);
+}
+
+/* ---------- Tablas ---------- */
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla th {
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-ink-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla td {
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  vertical-align: middle;
+}
+
+.tabla .num {
+  text-align: right;
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tabla--elegible tbody tr {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .tabla--elegible tbody tr:hover {
+    background: var(--color-paper-2);
+  }
+}
+
+.tabla tbody tr[aria-selected='true'] {
+  background: var(--color-accent-wash);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.tabla__inactivo {
+  color: var(--color-muted);
+}
+
+/* Lo que se muestra mientras carga: filas grises con la forma de la tabla. */
+.esqueleto {
+  height: 1lh;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+}
+
+.vacio {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-xl) var(--space-md);
+  color: var(--color-ink-2);
+}
+
+.vacio strong {
+  color: var(--color-ink);
+}
+
+/* ---------- Pestañas dentro de una pantalla ---------- */
+
+.pestanas {
+  display: flex;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.pestanas [role='tab'] {
+  min-height: var(--alto-control);
+  padding: 0 var(--space-2xs);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.pestanas [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-ink);
+  font-weight: var(--peso-fuerte);
+}
+
+/* ---------- Venta ---------- */
 
 .venta {
-  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 2rem;
+  min-height: 100%;
 }
 
 .total-etiqueta {
-  margin: 0;
-  color: var(--tinta-suave);
-  font-size: 1rem;
+  color: var(--color-ink-2);
+  font-size: var(--text-lg);
 }
 
 .total {
+  font-size: var(--text-total);
+  font-weight: var(--peso-fuerte);
+  line-height: 1;
+}
+
+/* ---------- Productos ---------- */
+
+.productos {
+  display: grid;
+  grid-template-columns: var(--ancho-formulario) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.panel-carga {
+  position: sticky;
+  top: calc(var(--alto-control) + var(--space-lg) * 2);
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper-2);
+}
+
+.panel-carga__titulo {
+  font-size: var(--text-xl);
+}
+
+.panel-carga__opcional {
+  display: grid;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.fila-de-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+
+.codigos-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
   margin: 0;
-  font-size: 4rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  padding: 0;
+  list-style: none;
+}
+
+.codigos-extra li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding-left: var(--space-xs);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+.lista {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.lista__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-md);
+}
+
+.lista__cabecera .campo {
+  flex: 1 1 20rem;
+}
+
+.lista__pie {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.atajos div {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: baseline;
+}
+
+.atajos dd {
+  margin: 0;
+}
+
+/* Alta en línea de rubros y proveedores: los campos y el botón en una fila. */
+.alta-en-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-sm);
+  max-width: 60rem;
+}
+
+.alta-en-linea .campo {
+  flex: 1 1 12rem;
+}
+
+.alta-en-linea .boton {
+  margin-top: calc(var(--text-sm) * 1.5 + var(--space-2xs));
+}
+
+@media (max-width: 60rem) {
+  .productos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel-carga {
+    position: static;
+  }
+  .pantalla {
+    padding: var(--space-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
