@@ -15,12 +15,23 @@ npm install
 npm run dev
 ```
 
-`npm run dev` levanta la caja en http://localhost:5173 y la API en http://localhost:3000/api. En desarrollo, Vite le pasa a la API todo lo que va a `/api`.
+`npm run dev` prepara la base de desarrollo (`npm run db:seed`), y después levanta la caja en http://localhost:5173 y la API en http://localhost:3000/api. En desarrollo, Vite le pasa a la API todo lo que va a `/api`.
 
-La configuración va en un `.env` en la raíz (copiá `.env.example`):
+La configuración va en un `.env` en la raíz (copiá `.env.example`); la leen la API y la caja:
 
-- `DATABASE_URL`: la base PostgreSQL. Sin ella la API arranca igual y `GET /api/salud` responde `"base": "sin configurar"`.
+- `DATABASE_URL`: la base PostgreSQL. Sin ella la API usa [PGlite](https://pglite.dev) (PostgreSQL embebido) guardado en `.datos/pglite`, así no hace falta instalar nada para desarrollar. Para empezar de cero, borrá `.datos/`.
 - `API_PORT`: el puerto de la API (3000 por defecto). La API no lee `PORT` a propósito: muchas herramientas lo setean y choca con Vite.
+- `VITE_TOKEN_CAJA`: el token con el que la caja se identifica ante la API. El de `.env.example` es el de la caja de desarrollo que crea la semilla.
+
+### Base de datos
+
+```bash
+npm run db:migrate   # aplica las migraciones pendientes (sobre una base vacía crea el esquema)
+npm run db:seed      # crea el comercio "Kiosco de prueba" y su caja de desarrollo; se puede repetir
+npm run db:generate -w @kiosco/api   # genera una migración nueva después de cambiar el esquema
+```
+
+La API aplica las migraciones pendientes al arrancar. PGlite en disco admite un solo proceso a la vez: con la API levantada sin `DATABASE_URL`, `db:migrate` y `db:seed` no pueden abrir la base.
 
 `npm run build` genera la caja lista para instalar como PWA en `packages/caja/dist` (con su `manifest.webmanifest` y su service worker). El service worker solo existe en el build, no en `npm run dev`.
 
@@ -65,5 +76,10 @@ La decisión que ordena todo es el modo offline: **la caja tiene su propia base 
 npm workspaces en `packages/`. Los paquetes se importan entre sí desde su código fuente en TypeScript (no hay paso de build intermedio); `tsconfig.base.json` tiene la configuración estricta que comparten.
 
 - `packages/core`: el dominio, sin React, DOM ni Node (su `tsconfig` no carga esas librerías). Los montos en centavos enteros y su formato en pesos (`centavos.ts`) y el precio de venta a partir del costo y el margen, con redondeo (`precios.ts`).
-- `packages/api`: la API en Hono. `app.ts` arma las rutas con `crearApp(dependencias)` y exporta `AppType`; no importa Node ni el driver de la base, así la caja puede importar el tipo sin arrastrarlos. `index.ts` conecta las dependencias reales y levanta el servidor con `@hono/node-server`. `db/index.ts` crea el cliente de Drizzle sobre `postgres` a partir de `DATABASE_URL`. Rutas: `GET /api/salud`.
+- `packages/api`: la API en Hono. `app.ts` arma las rutas con `crearApp(dependencias)` y exporta `AppType`; no importa Node ni el driver de la base, así la caja puede importar el tipo sin arrastrarlos. `index.ts` abre la base, conecta las dependencias reales y levanta el servidor con `@hono/node-server`.
+  - `db/esquema.ts`: el esquema de Drizzle. Tablas: `comercios`, `cajas` (con el hash del token de cada caja), `usuarios`, `rubros`, `proveedores`, `productos`, `codigos_de_barra` (uno o varios por producto, únicos por comercio), `turnos`, `movimientos_de_caja`, `ventas`, `items_de_venta`, `pagos_de_venta` (cuánto con cada medio de pago), `clientes` y `movimientos_de_cuenta_corriente`. Toda tabla con datos de un comercio lleva `comercio_id` con índice; los montos son centavos enteros (`bigint`); lo que nace en la caja (ventas, ítems, pagos, turnos, movimientos) usa como clave el UUID v7 que genera la caja. Las migraciones generadas por drizzle-kit están en `drizzle/`.
+  - `db/index.ts`: `abrirBase(ubicacion)` abre PostgreSQL (`postgres`), PGlite en disco o PGlite en memoria, y aplica las migraciones. `db/tipos.ts` tiene el tipo del cliente sin importar drivers, para que `app.ts` no los arrastre.
+  - `cajas.ts`: cada caja se identifica con `Authorization: Bearer <token>`. El middleware `autenticarCaja` resuelve el token a la caja y su `comercio_id` y lo deja en `c.get('caja')`; sin token válido responde 401. Las rutas filtran siempre por ese `comercio_id`, nunca por uno que mande el cliente.
+  - Rutas: `GET /api/salud` (pública; informa si la base responde) y `GET /api/comercio` (con token; el comercio de la caja).
+  - Tests: cada test arma la app con `crearApp({ db })` sobre PGlite en memoria con las migraciones aplicadas, y la prueba con `app.request(...)`.
 - `packages/caja`: la app de mostrador en React + Vite, instalable como PWA (`vite-plugin-pwa`). `api.ts` es el cliente tipado de la API (`hc<AppType>`). `datos/db.ts` es la base local en IndexedDB con Dexie. `estado/` guarda el estado de la interfaz en zustand; `conexion.ts` sabe si la caja llega a la API y lo muestra arriba, sin frenar nunca la venta. `vite.config.ts` tiene su propio `tsconfig.node.json` para que el resto de la caja no vea los tipos de Node.
