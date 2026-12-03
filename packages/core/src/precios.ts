@@ -17,3 +17,39 @@ export function margenDesdePrecio(costo: Centavos, precio: Centavos): number | n
   if (costo <= 0) return null
   return Math.round(((precio - costo) / costo) * 10000) / 100
 }
+
+/** Mientras no haya un redondeo configurable por comercio, los precios calculados se redondean hacia arriba a $10. */
+export const REDONDEO_DE_PRECIO: Centavos = 1000
+
+/** Lo que define el precio de un producto. Costo y margen son opcionales: muchos comercios cargan solo el precio. */
+export interface DatosDePrecio {
+  costoCentavos: Centavos | null
+  margenPorcentaje: number | null
+  precioCentavos: Centavos
+}
+
+/**
+ * Aplica un alta (`anterior` null) o una edición a los datos de precio de un producto.
+ * - Un precio que viene en los cambios gana siempre: es lo que tipeó la persona.
+ * - Si no viene precio y cambia el costo o el margen, el precio se recalcula con `precioDesdeCosto`,
+ *   siempre que haya costo y margen (los nuevos o los que ya tenía).
+ * - Si no, el precio queda como estaba.
+ * Un alta sin precio y sin costo y margen no tiene precio: lanza RangeError.
+ */
+export function aplicarCambiosDePrecio(
+  anterior: DatosDePrecio | null,
+  cambios: Partial<DatosDePrecio>,
+  redondeo: Centavos = REDONDEO_DE_PRECIO
+): DatosDePrecio {
+  const costoCentavos = cambios.costoCentavos !== undefined ? cambios.costoCentavos : (anterior?.costoCentavos ?? null)
+  const margenPorcentaje =
+    cambios.margenPorcentaje !== undefined ? cambios.margenPorcentaje : (anterior?.margenPorcentaje ?? null)
+  const cambioElCalculo = cambios.costoCentavos !== undefined || cambios.margenPorcentaje !== undefined
+
+  let precioCentavos = cambios.precioCentavos ?? anterior?.precioCentavos
+  if (cambios.precioCentavos === undefined && cambioElCalculo && costoCentavos !== null && margenPorcentaje !== null) {
+    precioCentavos = precioDesdeCosto(costoCentavos, margenPorcentaje, redondeo)
+  }
+  if (precioCentavos === undefined) throw new RangeError('Falta el precio, o el costo y el margen para calcularlo')
+  return { costoCentavos, margenPorcentaje, precioCentavos }
+}
