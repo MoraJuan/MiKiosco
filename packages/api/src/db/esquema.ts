@@ -216,6 +216,8 @@ export const ventas = pgTable(
     /** Cuándo se vendió, según la caja. */
     fecha: momento('fecha').notNull(),
     totalCentavos: centavos('total_centavos').notNull(),
+    /** Lo que se devolvió en efectivo. Los pagos ya lo descuentan: está para saber cuánto entregó el cliente. */
+    vueltoCentavos: centavos('vuelto_centavos').notNull().default(0),
     /** Si esta venta anula otra, cuál. */
     anulaVentaId: uuid('anula_venta_id').references((): AnyPgColumn => ventas.id),
     clienteId: uuid('cliente_id').references(() => clientes.id),
@@ -242,7 +244,9 @@ export const itemsDeVenta = pgTable(
     descripcion: text('descripcion').notNull(),
     cantidad: integer('cantidad').notNull(),
     precioUnitarioCentavos: centavos('precio_unitario_centavos').notNull(),
-    subtotalCentavos: centavos('subtotal_centavos').notNull()
+    subtotalCentavos: centavos('subtotal_centavos').notNull(),
+    /** El lugar del ítem en la venta, como en el ticket: los ids de una misma venta no ordenan entre sí. */
+    orden: integer('orden').notNull().default(0)
   },
   (t) => [index('items_de_venta_comercio_idx').on(t.comercioId), index('items_de_venta_venta_idx').on(t.ventaId)]
 )
@@ -259,7 +263,9 @@ export const pagosDeVenta = pgTable(
       .notNull()
       .references(() => ventas.id),
     medio: text('medio').$type<MedioDePago>().notNull(),
-    montoCentavos: centavos('monto_centavos').notNull()
+    montoCentavos: centavos('monto_centavos').notNull(),
+    /** El orden en que se usaron los medios de pago. */
+    orden: integer('orden').notNull().default(0)
   },
   (t) => [index('pagos_de_venta_comercio_idx').on(t.comercioId), index('pagos_de_venta_venta_idx').on(t.ventaId)]
 )

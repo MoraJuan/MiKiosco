@@ -1,4 +1,3 @@
-import { zValidator } from '@hono/zod-validator'
 import {
   aplicarCambiosDePrecio,
   cambiosDeProductoSchema,
@@ -14,6 +13,7 @@ import { z } from 'zod'
 import type { VariablesDeCaja } from './cajas'
 import { codigosDeBarra, comercios, productos, proveedores, rubros } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
+import { validar } from './validar'
 
 /*
  * El catálogo de cada comercio: productos (con sus códigos de barra), rubros y proveedores.
@@ -29,15 +29,6 @@ import type { BaseDeDatos } from './db/tipos'
 const SOLAPE_DE_SINCRONIZACION_SEGUNDOS = 30
 
 type Middleware = MiddlewareHandler<{ Variables: VariablesDeCaja }>
-
-/** Valida con un esquema de `core` y, si falla, responde 400 con el primer mensaje, que es para mostrar. */
-function validar<T extends z.ZodType, Donde extends 'json' | 'query'>(donde: Donde, esquema: T) {
-  return zValidator(donde, esquema, (resultado, c) => {
-    if (!resultado.success) {
-      return c.json({ error: resultado.error.issues[0]?.message ?? 'Datos inválidos' }, 400)
-    }
-  })
-}
 
 const consultaDeCatalogo = z.object({
   desde: z.iso.datetime({ offset: true, error: '`desde` tiene que ser una fecha ISO 8601' }).optional()
