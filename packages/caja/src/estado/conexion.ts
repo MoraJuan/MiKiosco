@@ -22,23 +22,19 @@ export function textoConexion(conexion: Conexion): string {
   }
 }
 
-async function verificar() {
+/** Pregunta a la API si está, deja el resultado a la vista y lo devuelve. La sincronización lo llama en cada pasada. */
+export async function verificarConexion(): Promise<Conexion> {
+  let conexion: Conexion
   if (!navigator.onLine) {
-    useConexion.setState({ conexion: 'sin red' })
-    return
+    conexion = 'sin red'
+  } else {
+    try {
+      const res = await api.api.salud.$get()
+      conexion = res.ok ? 'conectada' : 'sin api'
+    } catch {
+      conexion = 'sin api'
+    }
   }
-  try {
-    const res = await api.api.salud.$get()
-    useConexion.setState({ conexion: res.ok ? 'conectada' : 'sin api' })
-  } catch {
-    useConexion.setState({ conexion: 'sin api' })
-  }
-}
-
-/** Verifica la conexión al arrancar, cada 30 segundos y cuando el navegador avisa que cambió la red. */
-export function vigilarConexion() {
-  void verificar()
-  window.addEventListener('online', () => void verificar())
-  window.addEventListener('offline', () => void verificar())
-  setInterval(() => void verificar(), 30_000)
+  useConexion.setState({ conexion })
+  return conexion
 }

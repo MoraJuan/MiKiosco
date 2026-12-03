@@ -47,6 +47,16 @@ describe('la venta en la caja (store)', () => {
     expect(venta?.items.map((i) => i.productoId)).toEqual(['coca', 'alfajor', 'agua'])
   })
 
+  it('Enter, Enter, Enter seguidos: el último llega al campo antes que el cobro tome el foco y paga justo igual', async () => {
+    void procesarLinea('779001', undefined)
+    void procesarLinea('', undefined)
+    await procesarLinea('', undefined)
+
+    expect(useVenta.getState()).toMatchObject({ carrito: carritoVacio, cobro: null, ultima: { vueltoCentavos: 0 } })
+    const [venta] = await ultimasVentas(db, 1)
+    expect(venta).toMatchObject({ totalCentavos: 150000, pagos: [{ medio: 'efectivo', montoCentavos: 150000 }] })
+  })
+
   it('Supr apretado enseguida después de escanear quita el producto recién escaneado', async () => {
     void procesarLinea('779001', undefined)
     void procesarLinea('779002', undefined)

@@ -1,5 +1,9 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
+import { db } from './datos/db'
+import { contarPendientes } from './datos/sincronizacion'
 import { textoConexion, useConexion } from './estado/conexion'
+import { useRechazos } from './estado/sincronizacion'
 import { irA, PANTALLAS, pantallaDeTecla, usePantalla } from './estado/navegacion'
 import { Productos } from './pantallas/productos/Productos'
 import { Venta } from './pantallas/venta/Venta'
@@ -7,6 +11,9 @@ import { Venta } from './pantallas/venta/Venta'
 export function App() {
   const conexion = useConexion((s) => s.conexion)
   const pantalla = usePantalla((s) => s.pantalla)
+  // Se actualiza solo cuando cambia la tabla de ventas: al vender y al confirmar la subida.
+  const pendientes = useLiveQuery(() => contarPendientes(db), [], 0)
+  const rechazadas = useRechazos((s) => s.rechazadas.length)
 
   // F1, F2…: cambian de pantalla desde cualquier lado, aunque el foco esté en un campo.
   useEffect(() => {
@@ -39,6 +46,15 @@ export function App() {
             </button>
           ))}
         </nav>
+        {pendientes > 0 && (
+          <span
+            className={`pendientes${rechazadas > 0 ? ' pendientes--trabada' : ''}`}
+            role="status"
+            title={rechazadas > 0 ? `El servidor no aceptó ${rechazadas} todavía; se reintenta solo.` : undefined}
+          >
+            {pendientes === 1 ? '1 venta sin subir' : `${pendientes} ventas sin subir`}
+          </span>
+        )}
         <span className={`conexion conexion--${conexion.replace(' ', '-')}`} role="status">
           {textoConexion(conexion)}
         </span>

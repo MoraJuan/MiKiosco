@@ -270,6 +270,19 @@ textarea {
   font-weight: var(--peso-fuerte);
 }
 
+/* Cuántas ventas esperan subir. Sin conexión es lo normal; si no baja con conexión, hay algo para mirar. */
+.pendientes {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-field-muted);
+  white-space: nowrap;
+}
+
+.pendientes--trabada {
+  color: var(--color-field-ink);
+  font-weight: var(--peso-fuerte);
+}
+
 .pantalla {
   min-width: 0;
   padding: var(--space-lg);
