@@ -1,0 +1,272 @@
+import { sql } from 'drizzle-orm'
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn
+} from 'drizzle-orm/pg-core'
+
+/*
+ * El esquema de la base en la nube. Reglas:
+ * - Toda tabla con datos de un comercio lleva `comercio_id` (con índice) y la API filtra siempre por él.
+ * - La plata va en centavos enteros (`bigint` leído como `number`): nada de decimales.
+ * - Lo que nace en la caja (ventas, sus ítems y pagos, turnos, movimientos) tiene como clave
+ *   el UUID v7 que genera la caja, sin default: así subirlo dos veces no duplica nada.
+ * - Ventas y movimientos solo se agregan. Una anulación es una venta nueva que apunta a la anulada.
+ */
+
+const centavos = (nombre: string) => bigint(nombre, { mode: 'number' })
+const momento = (nombre: string) => timestamp(nombre, { withTimezone: true, mode: 'date' })
+const creadoEn = () => momento('creado_en').notNull().defaultNow()
+const comercioId = () =>
+  uuid('comercio_id')
+    .notNull()
+    .references(() => comercios.id)
+
+export const comercios = pgTable('comercios', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  nombre: text('nombre').notNull(),
+  creadoEn: creadoEn()
+})
+
+/** Cada caja (PC o navegador de mostrador) se identifica con un token; acá se guarda solo su hash. */
+export const cajas = pgTable(
+  'cajas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    nombre: text('nombre').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    activa: boolean('activa').notNull().default(true),
+    creadoEn: creadoEn()
+  },
+  (t) => [index('cajas_comercio_idx').on(t.comercioId)]
+)
+
+export type Rol = 'dueno' | 'cajero'
+
+export const usuarios = pgTable(
+  'usuarios',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    nombre: text('nombre').notNull(),
+    email: text('email').notNull().unique(),
+    rol: text('rol').$type<Rol>().notNull(),
+    activo: boolean('activo').notNull().default(true),
+    creadoEn: creadoEn()
+  },
+  (t) => [index('usuarios_comercio_idx').on(t.comercioId)]
+)
+
+export const rubros = pgTable(
+  'rubros',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    nombre: text('nombre').notNull()
+  },
+  (t) => [unique('rubros_comercio_nombre_uq').on(t.comercioId, t.nombre)]
+)
+
+export const proveedores = pgTable(
+  'proveedores',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    nombre: text('nombre').notNull(),
+    telefono: text('telefono'),
+    notas: text('notas')
+  },
+  (t) => [index('proveedores_comercio_idx').on(t.comercioId)]
+)
+
+export const productos = pgTable(
+  'productos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    nombre: text('nombre').notNull(),
+    rubroId: uuid('rubro_id').references(() => rubros.id),
+    proveedorId: uuid('proveedor_id').references(() => proveedores.id),
+    costoCentavos: centavos('costo_centavos'),
+    precioCentavos: centavos('precio_centavos').notNull(),
+    /** Unidades en stock; null si el comercio no lleva stock de este producto. */
+    stock: integer('stock'),
+    stockMinimo: integer('stock_minimo'),
+    activo: boolean('activo').notNull().default(true),
+    creadoEn: creadoEn(),
+    /** Para que la caja baje solo lo que cambió desde la última sincronización. */
+    actualizadoEn: momento('actualizado_en').notNull().defaultNow()
+  },
+  (t) => [
+    index('productos_comercio_idx').on(t.comercioId),
+    index('productos_comercio_actualizado_idx').on(t.comercioId, t.actualizadoEn),
+    check('productos_precio_no_negativo', sql`${t.precioCentavos} >= 0`)
+  ]
+)
+
+/** Un producto puede tener uno o varios códigos de barra; un código es de un solo producto por comercio. */
+export const codigosDeBarra = pgTable(
+  'codigos_de_barra',
+  {
+    comercioId: comercioId(),
+    codigo: text('codigo').notNull(),
+    productoId: uuid('producto_id')
+      .notNull()
+      .references(() => productos.id, { onDelete: 'cascade' })
+  },
+  (t) => [primaryKey({ columns: [t.comercioId, t.codigo] }), index('codigos_de_barra_producto_idx').on(t.productoId)]
+)
+
+/** Un turno de caja: de la apertura (con el efectivo inicial) al cierre con arqueo. */
+export const turnos = pgTable(
+  'turnos',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    cajaId: uuid('caja_id')
+      .notNull()
+      .references(() => cajas.id),
+    abiertoEn: momento('abierto_en').notNull(),
+    efectivoInicialCentavos: centavos('efectivo_inicial_centavos').notNull(),
+    cerradoEn: momento('cerrado_en'),
+    /** El efectivo que se contó al cerrar. */
+    efectivoContadoCentavos: centavos('efectivo_contado_centavos'),
+    recibidoEn: creadoEn()
+  },
+  (t) => [index('turnos_comercio_idx').on(t.comercioId), index('turnos_caja_idx').on(t.cajaId)]
+)
+
+export type TipoMovimientoCaja = 'ingreso' | 'egreso'
+
+/** Entradas y salidas de efectivo que no son ventas: cambio, pago a un proveedor, retiro. */
+export const movimientosDeCaja = pgTable(
+  'movimientos_de_caja',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    turnoId: uuid('turno_id')
+      .notNull()
+      .references(() => turnos.id),
+    tipo: text('tipo').$type<TipoMovimientoCaja>().notNull(),
+    montoCentavos: centavos('monto_centavos').notNull(),
+    motivo: text('motivo').notNull(),
+    fecha: momento('fecha').notNull(),
+    recibidoEn: creadoEn()
+  },
+  (t) => [
+    index('movimientos_de_caja_comercio_idx').on(t.comercioId),
+    index('movimientos_de_caja_turno_idx').on(t.turnoId),
+    check('movimientos_de_caja_monto_positivo', sql`${t.montoCentavos} > 0`)
+  ]
+)
+
+export const clientes = pgTable(
+  'clientes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    nombre: text('nombre').notNull(),
+    telefono: text('telefono'),
+    /** Hasta cuánto puede deber; null es sin límite. */
+    limiteCentavos: centavos('limite_centavos'),
+    activo: boolean('activo').notNull().default(true),
+    creadoEn: creadoEn()
+  },
+  (t) => [index('clientes_comercio_idx').on(t.comercioId)]
+)
+
+/** Ventas: solo se agregan. `total_centavos` es negativo en una anulación. */
+export const ventas = pgTable(
+  'ventas',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    cajaId: uuid('caja_id')
+      .notNull()
+      .references(() => cajas.id),
+    turnoId: uuid('turno_id').references(() => turnos.id),
+    /** Cuándo se vendió, según la caja. */
+    fecha: momento('fecha').notNull(),
+    totalCentavos: centavos('total_centavos').notNull(),
+    /** Si esta venta anula otra, cuál. */
+    anulaVentaId: uuid('anula_venta_id').references((): AnyPgColumn => ventas.id),
+    clienteId: uuid('cliente_id').references(() => clientes.id),
+    /** Cuándo llegó a la nube. */
+    recibidaEn: creadoEn()
+  },
+  (t) => [
+    index('ventas_comercio_fecha_idx').on(t.comercioId, t.fecha),
+    index('ventas_turno_idx').on(t.turnoId),
+    uniqueIndex('ventas_anula_venta_uq').on(t.anulaVentaId)
+  ]
+)
+
+export const itemsDeVenta = pgTable(
+  'items_de_venta',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    ventaId: uuid('venta_id')
+      .notNull()
+      .references(() => ventas.id),
+    productoId: uuid('producto_id').references(() => productos.id),
+    /** El nombre del producto al momento de la venta (o el texto de un ítem suelto). */
+    descripcion: text('descripcion').notNull(),
+    cantidad: integer('cantidad').notNull(),
+    precioUnitarioCentavos: centavos('precio_unitario_centavos').notNull(),
+    subtotalCentavos: centavos('subtotal_centavos').notNull()
+  },
+  (t) => [index('items_de_venta_comercio_idx').on(t.comercioId), index('items_de_venta_venta_idx').on(t.ventaId)]
+)
+
+export type MedioDePago = 'efectivo' | 'debito' | 'credito' | 'qr' | 'transferencia' | 'cuenta_corriente'
+
+/** Cuánto se pagó con cada medio en una venta (una venta puede pagarse con varios). */
+export const pagosDeVenta = pgTable(
+  'pagos_de_venta',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    ventaId: uuid('venta_id')
+      .notNull()
+      .references(() => ventas.id),
+    medio: text('medio').$type<MedioDePago>().notNull(),
+    montoCentavos: centavos('monto_centavos').notNull()
+  },
+  (t) => [index('pagos_de_venta_comercio_idx').on(t.comercioId), index('pagos_de_venta_venta_idx').on(t.ventaId)]
+)
+
+/**
+ * La cuenta corriente de un cliente: positivo suma deuda (una venta fiada), negativo la baja (un pago).
+ * El saldo es la suma. Solo se agregan.
+ */
+export const movimientosDeCuentaCorriente = pgTable(
+  'movimientos_de_cuenta_corriente',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    clienteId: uuid('cliente_id')
+      .notNull()
+      .references(() => clientes.id),
+    ventaId: uuid('venta_id').references(() => ventas.id),
+    montoCentavos: centavos('monto_centavos').notNull(),
+    nota: text('nota'),
+    fecha: momento('fecha').notNull(),
+    recibidoEn: creadoEn()
+  },
+  (t) => [
+    index('movimientos_cc_comercio_idx').on(t.comercioId),
+    index('movimientos_cc_cliente_idx').on(t.clienteId)
+  ]
+)

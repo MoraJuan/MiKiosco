@@ -7,10 +7,12 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n api,caja -c blue,green \"npm run dev -w @kiosco/api\" \"npm run dev -w @kiosco/caja\"",
+    "dev": "npm run db:seed && concurrently -n api,caja -c blue,green \"npm run dev -w @kiosco/api\" \"npm run dev -w @kiosco/caja\"",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:migrate": "npm run db:migrate -w @kiosco/api",
+    "db:seed": "npm run db:seed -w @kiosco/api"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // El .env vive en la raíz del repo, compartido con la API.
+  envDir: '../..',
   plugins: [
     react(),
     VitePWA({
