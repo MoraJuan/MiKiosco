@@ -15,7 +15,14 @@ npm install
 npm run dev
 ```
 
-`npm run dev` levanta la caja (`packages/caja`) y la API (`packages/api`). La API necesita una base PostgreSQL: copiá `.env.example` a `.env` y completá `DATABASE_URL`.
+`npm run dev` levanta la caja en http://localhost:5173 y la API en http://localhost:3000/api. En desarrollo, Vite le pasa a la API todo lo que va a `/api`.
+
+La configuración va en un `.env` en la raíz (copiá `.env.example`):
+
+- `DATABASE_URL`: la base PostgreSQL. Sin ella la API arranca igual y `GET /api/salud` responde `"base": "sin configurar"`.
+- `API_PORT`: el puerto de la API (3000 por defecto). La API no lee `PORT` a propósito: muchas herramientas lo setean y choca con Vite.
+
+`npm run build` genera la caja lista para instalar como PWA en `packages/caja/dist` (con su `manifest.webmanifest` y su service worker). El service worker solo existe en el build, no en `npm run dev`.
 
 ## Test
 
@@ -55,8 +62,8 @@ La decisión que ordena todo es el modo offline: **la caja tiene su propia base 
 
 ## Estructura
 
-npm workspaces en `packages/`:
+npm workspaces en `packages/`. Los paquetes se importan entre sí desde su código fuente en TypeScript (no hay paso de build intermedio); `tsconfig.base.json` tiene la configuración estricta que comparten.
 
-- `packages/core`: el dominio, sin React, DOM ni Node. Tipos del modelo, cálculo de precios y márgenes, totales de venta, arqueo de caja, cuenta corriente, esquemas zod compartidos y las reglas de sincronización.
-- `packages/caja`: la app de mostrador en React. Venta rápida, productos, stock, caja y fiado, con su base local y su cola de sincronización.
-- `packages/api`: la API en Hono. Autenticación, comercios y usuarios, recepción de ventas, catálogo, reportes y, más adelante, ARCA y Mercado Pago.
+- `packages/core`: el dominio, sin React, DOM ni Node (su `tsconfig` no carga esas librerías). Los montos en centavos enteros y su formato en pesos (`centavos.ts`) y el precio de venta a partir del costo y el margen, con redondeo (`precios.ts`).
+- `packages/api`: la API en Hono. `app.ts` arma las rutas con `crearApp(dependencias)` y exporta `AppType`; no importa Node ni el driver de la base, así la caja puede importar el tipo sin arrastrarlos. `index.ts` conecta las dependencias reales y levanta el servidor con `@hono/node-server`. `db/index.ts` crea el cliente de Drizzle sobre `postgres` a partir de `DATABASE_URL`. Rutas: `GET /api/salud`.
+- `packages/caja`: la app de mostrador en React + Vite, instalable como PWA (`vite-plugin-pwa`). `api.ts` es el cliente tipado de la API (`hc<AppType>`). `datos/db.ts` es la base local en IndexedDB con Dexie. `estado/` guarda el estado de la interfaz en zustand; `conexion.ts` sabe si la caja llega a la API y lo muestra arriba, sin frenar nunca la venta. `vite.config.ts` tiene su propio `tsconfig.node.json` para que el resto de la caja no vea los tipos de Node.

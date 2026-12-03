@@ -1,0 +1,86 @@
+:root {
+  --fondo: #f6f4ef;
+  --tinta: #1c1c1a;
+  --tinta-suave: #6b6a64;
+  --marca: #1f3a2e;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--tinta);
+  background: var(--fondo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.caja {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  background: var(--marca);
+  color: var(--fondo);
+}
+
+.marca {
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: 0.02em;
+}
+
+.conexion {
+  font-size: 0.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.conexion::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--tinta-suave);
+}
+
+.conexion--conectada::before {
+  background: #6fd39a;
+}
+
+.conexion--sin-red::before,
+.conexion--sin-api::before {
+  background: #f0b44c;
+}
+
+.venta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 2rem;
+}
+
+.total-etiqueta {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 1rem;
+}
+
+.total {
+  margin: 0;
+  font-size: 4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
