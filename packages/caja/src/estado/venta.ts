@@ -18,6 +18,7 @@ import {
 import { create } from 'zustand'
 import { db } from '../datos/db'
 import { buscarPorCodigo, buscarPorNombre, guardarVenta } from '../datos/ventas'
+import { sincronizarYa } from './sincronizacion'
 import { leerEntrada } from '../pantallas/venta/entrada'
 
 /*
@@ -216,6 +217,7 @@ export async function pagar(montoCentavos?: Centavos): Promise<void> {
   set({ cobro: pago.cobro, guardando: true })
   try {
     await guardarVenta(db, cierre.venta)
+    sincronizarYa()
     set({
       carrito: carritoVacio,
       elegido: 0,

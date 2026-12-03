@@ -1,6 +1,7 @@
 import type { AppType } from '@kiosco/api/app'
 import { hc } from 'hono/client'
 import type { Catalogo } from './datos/catalogo'
+import type { RespuestaDeSubida, SubirVentas } from './datos/sincronizacion'
 
 /** El token con el que esta caja se identifica ante la API (`VITE_TOKEN_CAJA` en el `.env`). */
 export const tokenDeCaja: string | undefined = import.meta.env.VITE_TOKEN_CAJA || undefined
@@ -47,6 +48,13 @@ export async function pedir<T>(hacer: () => Promise<{ ok: boolean; status: numbe
   const mensaje = typeof cuerpo?.error === 'string' ? cuerpo.error : `El servidor respondió con un error (${res.status}).`
   throw new ErrorDeApi(mensaje, res.status)
 }
+
+/** `POST /api/ventas`, para `subirPendientes`. */
+export const subirVentas: SubirVentas = (ventas) =>
+  pedir<RespuestaDeSubida>(() =>
+    // La venta de `core` es de solo lectura; el cliente tipado pide arrays comunes.
+    api.api.ventas.$post({ json: { ventas: ventas.map((v) => ({ ...v, items: [...v.items], pagos: [...v.pagos] })) } })
+  )
 
 /** `GET /api/catalogo`, para `sincronizarCatalogo`. */
 export const pedirCatalogo = (desde: string | undefined) =>

@@ -10,7 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Las fuentes van en el precache: la caja tiene que verse igual sin red.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      // Sin red, cualquier navegación abre la caja desde el precache; lo de /api nunca sale de ahí.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallbackDenylist: [/^\/api\//] },
       manifest: {
         name: 'Kiosco',
         short_name: 'Kiosco',

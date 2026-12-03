@@ -2,6 +2,7 @@ import { formatearPesos, NOMBRE_DEL_MEDIO } from '@kiosco/core'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { db } from '../../datos/db'
 import { anularVentaGuardada, ultimasVentas, type VentaReciente } from '../../datos/ventas'
+import { sincronizarYa } from '../../estado/sincronizacion'
 
 const CANTIDAD = 15
 const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -35,6 +36,7 @@ export function UltimasVentas({ alCerrar }: { alCerrar: () => void }) {
   const anular = async () => {
     if (!venta) return
     const r = await anularVentaGuardada(db, venta.id)
+    if (r.ok) sincronizarYa()
     setConfirmando(false)
     setMensaje(
       r.ok
