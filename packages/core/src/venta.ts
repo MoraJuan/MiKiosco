@@ -2,6 +2,7 @@ import { totalDelCarrito, type Carrito } from './carrito'
 import { formatearPesos, type Centavos } from './centavos'
 import { estadoDelCobro, type Cobro, type MedioDePago } from './cobro'
 import { uuidV7, type FuenteDeAzar } from './uuid'
+import { z } from 'zod'
 
 export interface ItemDeVenta {
   readonly id: string
@@ -119,4 +120,62 @@ function congelar(venta: Venta): Venta {
   Object.freeze(venta.items)
   Object.freeze(venta.pagos)
   return Object.freeze(venta)
+}
+
+/*
+ * Cómo viaja una venta de la caja a la API. La API la valida con este esquema antes de guardarla; la caja
+ * arma las ventas con `cerrarVenta` y `anularVenta`, que ya las dejan así. Los montos pueden ser negativos
+ * (una anulación), pero siempre en centavos enteros, y los ítems y los pagos suman el total.
+ */
+
+export const MEDIOS_DE_PAGO = ['efectivo', 'debito', 'credito', 'qr', 'transferencia', 'cuenta_corriente'] as const satisfies readonly MedioDePago[]
+
+const centavosEnteros = z.number().int('Los montos van en centavos enteros')
+const idDeCaja = z.uuid('El id tiene que ser un UUID')
+
+export const ventaSchema = z
+  .object({
+    id: idDeCaja,
+    fecha: z.iso.datetime({ offset: true, error: 'La fecha tiene que ser ISO 8601' }),
+    totalCentavos: centavosEnteros,
+    vueltoCentavos: centavosEnteros.min(0, 'El vuelto no puede ser negativo'),
+    anulaVentaId: idDeCaja.nullable(),
+    items: z
+      .array(
+        z.object({
+          id: idDeCaja,
+          productoId: idDeCaja.nullable(),
+          descripcion: z.string().min(1).max(200),
+          cantidad: z.number().int('La cantidad tiene que ser entera'),
+          precioUnitarioCentavos: centavosEnteros,
+          subtotalCentavos: centavosEnteros
+        })
+      )
+      .min(1, 'Una venta tiene al menos un ítem'),
+    pagos: z.array(z.object({ id: idDeCaja, medio: z.enum(MEDIOS_DE_PAGO), montoCentavos: centavosEnteros }))
+  })
+  .refine((v) => suma(v.items.map((i) => i.subtotalCentavos)) === v.totalCentavos, {
+    message: 'Los ítems no suman el total de la venta',
+    path: ['items']
+  })
+  .refine((v) => suma(v.pagos.map((p) => p.montoCentavos)) === v.totalCentavos, {
+    message: 'Los pagos no suman el total de la venta',
+    path: ['pagos']
+  })
+
+/** Cuántas ventas entran como mucho en una subida. */
+export const MAXIMO_DE_VENTAS_POR_LOTE = 100
+
+/** Lo que la caja sube de una vez: `POST /api/ventas`. */
+export const loteDeVentasSchema = z.object({
+  ventas: z
+    .array(ventaSchema)
+    .min(1, 'El lote no tiene ventas')
+    .max(MAXIMO_DE_VENTAS_POR_LOTE, `Como mucho ${MAXIMO_DE_VENTAS_POR_LOTE} ventas por lote`)
+    .refine((ventas) => new Set(ventas.map((v) => v.id)).size === ventas.length, 'Hay una venta repetida en el lote')
+})
+export type LoteDeVentas = z.infer<typeof loteDeVentasSchema>
+
+function suma(montos: number[]): number {
+  return montos.reduce((a, b) => a + b, 0)
 }
