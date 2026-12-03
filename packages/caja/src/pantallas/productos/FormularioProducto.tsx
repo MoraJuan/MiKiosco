@@ -8,7 +8,6 @@ import {
   cambiarCampo,
   cambiarCampos,
   editarProducto,
-  enfocar,
   limpiarFormulario,
   mostrarErrores,
   useFormularioProducto
@@ -51,16 +50,18 @@ export function FormularioProducto() {
 
   const errorEn = (campo: CampoDelFormulario) => errores[campo]
 
-  /** Enter en el código: si ya es de un producto, lo abre para editar; si no, sigue al nombre. */
+  /**
+   * Enter en el código: pasa al nombre en el acto (lo que se tipea rápido después del Enter no puede caer en
+   * el código) y, si el código ya es de un producto, lo abre para editar.
+   */
   const alTerminarElCodigo = async () => {
+    campos.nombre.current?.focus()
     const codigo = valores.codigo.trim()
     const existente = codigo ? await db.productos.where('codigos').equals(codigo).first() : undefined
     if (existente && existente.id !== editando?.id) {
       editarProducto(existente)
       setAviso({ tipo: 'info', texto: `Ese código ya está cargado: estás editando «${existente.nombre}».` })
-      return
     }
-    enfocar('nombre')
   }
 
   const pasarCon = (accion: () => void) => (e: KeyboardEvent<HTMLInputElement>) => {
@@ -187,7 +188,7 @@ export function FormularioProducto() {
             placeholder="Coca-Cola 500 ml"
             value={valores.nombre}
             onChange={(e) => cambiarCampo('nombre', e.target.value)}
-            onKeyDown={pasarCon(() => enfocar('precio'))}
+            onKeyDown={pasarCon(() => campos.precio.current?.focus())}
           />
         )}
       </Campo>
@@ -243,7 +244,7 @@ export function FormularioProducto() {
                 autoComplete="off"
                 value={valores.margen}
                 onChange={(e) => recalcular({ margen: e.target.value })}
-                onKeyDown={pasarCon(() => enfocar('precio'))}
+                onKeyDown={pasarCon(() => campos.precio.current?.focus())}
               />
             )}
           </Campo>
