@@ -2,6 +2,7 @@ import type { AppType } from '@kiosco/api/app'
 import { hc } from 'hono/client'
 import type { Catalogo } from './datos/catalogo'
 import type { RespuestaDeSubida, SubirVentas } from './datos/sincronizacion'
+import type { RespuestaDeSubidaDeCaja, SubirCaja } from './datos/turno'
 
 /** El token con el que esta caja se identifica ante la API (`VITE_TOKEN_CAJA` en el `.env`). */
 export const tokenDeCaja: string | undefined = import.meta.env.VITE_TOKEN_CAJA || undefined
@@ -54,6 +55,21 @@ export const subirVentas: SubirVentas = (ventas) =>
   pedir<RespuestaDeSubida>(() =>
     // La venta de `core` es de solo lectura; el cliente tipado pide arrays comunes.
     api.api.ventas.$post({ json: { ventas: ventas.map((v) => ({ ...v, items: [...v.items], pagos: [...v.pagos] })) } })
+  )
+
+/** `POST /api/caja`, para `subirCajaPendiente`. */
+export const subirCaja: SubirCaja = ({ turnos, movimientos }) =>
+  pedir<RespuestaDeSubidaDeCaja>(() =>
+    // Los turnos de `core` son de solo lectura; el cliente tipado pide arrays comunes.
+    api.api.caja.$post({
+      json: {
+        turnos: turnos.map((t) => ({
+          ...t,
+          cierre: t.cierre && { ...t.cierre, arqueo: { ...t.cierre.arqueo, renglones: [...t.cierre.arqueo.renglones] } }
+        })),
+        movimientos
+      }
+    })
   )
 
 /** `GET /api/catalogo`, para `sincronizarCatalogo`. */

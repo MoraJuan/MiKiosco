@@ -6,7 +6,8 @@ import { create } from 'zustand'
  */
 export const PANTALLAS = [
   { id: 'venta', tecla: 'F1', titulo: 'Venta' },
-  { id: 'productos', tecla: 'F2', titulo: 'Productos' }
+  { id: 'productos', tecla: 'F2', titulo: 'Productos' },
+  { id: 'caja', tecla: 'F3', titulo: 'Caja' }
 ] as const
 
 export type Pantalla = (typeof PANTALLAS)[number]['id']

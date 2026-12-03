@@ -2,9 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { db } from './datos/db'
 import { contarPendientes } from './datos/sincronizacion'
+import { turnoAbierto } from './datos/turno'
 import { textoConexion, useConexion } from './estado/conexion'
-import { useRechazos } from './estado/sincronizacion'
 import { irA, PANTALLAS, pantallaDeTecla, usePantalla } from './estado/navegacion'
+import { useRechazos } from './estado/sincronizacion'
+import { Caja } from './pantallas/caja/Caja'
 import { Productos } from './pantallas/productos/Productos'
 import { Venta } from './pantallas/venta/Venta'
 
@@ -14,6 +16,8 @@ export function App() {
   // Se actualiza solo cuando cambia la tabla de ventas: al vender y al confirmar la subida.
   const pendientes = useLiveQuery(() => contarPendientes(db), [], 0)
   const rechazadas = useRechazos((s) => s.rechazadas.length)
+  // `false` mientras carga, para no mostrar el aviso de caja cerrada por un instante al arrancar.
+  const cajaCerrada = useLiveQuery(async () => !(await turnoAbierto(db)), [], false)
 
   // F1, F2…: cambian de pantalla desde cualquier lado, aunque el foco esté en un campo.
   useEffect(() => {
@@ -46,6 +50,11 @@ export function App() {
             </button>
           ))}
         </nav>
+        {cajaCerrada && pantalla !== 'caja' ? (
+          <span className="pendientes pendientes--trabada" role="status">
+            Caja sin abrir: F3
+          </span>
+        ) : null}
         {pendientes > 0 && (
           <span
             className={`pendientes${rechazadas > 0 ? ' pendientes--trabada' : ''}`}
@@ -59,12 +68,15 @@ export function App() {
           {textoConexion(conexion)}
         </span>
       </header>
-      {/* Las pantallas quedan montadas: cambiar con F1/F2 no pierde lo que se estaba tipeando. */}
+      {/* Las pantallas quedan montadas: cambiar con F1, F2 o F3 no pierde lo que se estaba tipeando. */}
       <main className="pantalla" hidden={pantalla !== 'venta'}>
         <Venta activa={pantalla === 'venta'} />
       </main>
       <main className="pantalla" hidden={pantalla !== 'productos'}>
         <Productos activa={pantalla === 'productos'} />
+      </main>
+      <main className="pantalla" hidden={pantalla !== 'caja'}>
+        <Caja activa={pantalla === 'caja'} />
       </main>
     </div>
   )
