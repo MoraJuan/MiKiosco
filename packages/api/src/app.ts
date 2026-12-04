@@ -5,6 +5,7 @@ import { rutasDelCatalogo } from './catalogo'
 import { comercios } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { rutasDePrecios } from './precios'
+import { rutasDeStock } from './stock'
 import { rutasDeTurnos } from './turnos'
 import { rutasDeUsuarios } from './usuarios'
 import { rutasDeVentas } from './ventas'
@@ -40,6 +41,7 @@ export function crearApp({ db }: Dependencias) {
     .route('/', rutasDelCatalogo(db, cajaAutenticada))
     .route('/', rutasDePrecios(db, cajaAutenticada))
     .route('/', rutasDeVentas(db, cajaAutenticada))
+    .route('/', rutasDeStock(db, cajaAutenticada))
     .route('/', rutasDeTurnos(db, cajaAutenticada))
 }
 

@@ -43,6 +43,13 @@
       "when": 1796402242967,
       "tag": "0005_actualizaciones_de_precios",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796411823356,
+      "tag": "0006_stock",
+      "breakpoints": true
     }
   ]
 }

@@ -15,7 +15,7 @@ import {
   uuid,
   type AnyPgColumn
 } from 'drizzle-orm/pg-core'
-import type { Rol } from '@kiosco/core'
+import type { Rol, TipoDeMovimientoDeStock } from '@kiosco/core'
 
 /*
  * El esquema de la base en la nube. Reglas:
@@ -143,8 +143,12 @@ export const productos = pgTable(
     /** El margen sobre el costo, en porcentaje, con el que se calcula el precio. */
     margenPorcentaje: numeric('margen_porcentaje', { precision: 7, scale: 2, mode: 'number' }),
     precioCentavos: centavos('precio_centavos').notNull(),
-    /** Unidades en stock; null si el comercio no lleva stock de este producto. */
+    /**
+     * Unidades en stock; null si no lleva stock (nunca tuvo un ingreso ni un conteo). No se escribe a mano: lo
+     * recalcula `recalcularStock` con `movimientos_de_stock` y las ventas cada vez que llega uno u otro.
+     */
     stock: integer('stock'),
+    /** Con esta cantidad o menos aparece en faltantes. */
     stockMinimo: integer('stock_minimo'),
     /** Se muestra como botón en la venta: para lo que no tiene código (pan, cigarrillos sueltos). */
     accesoDirecto: boolean('acceso_directo').notNull().default(false),
@@ -213,6 +217,32 @@ export const cambiosDePrecio = pgTable(
     primaryKey({ columns: [t.actualizacionId, t.productoId] }),
     index('cambios_de_precio_comercio_idx').on(t.comercioId),
     index('cambios_de_precio_producto_idx').on(t.productoId)
+  ]
+)
+
+/**
+ * Lo que entra al stock aparte de las ventas: ingresos de mercadería (suman) y conteos (dicen cuánto había).
+ * Solo se agregan. La clave es el UUID que genera la caja, así una carga mandada dos veces no se duplica.
+ */
+export const movimientosDeStock = pgTable(
+  'movimientos_de_stock',
+  {
+    id: uuid('id').primaryKey(),
+    comercioId: comercioId(),
+    productoId: uuid('producto_id')
+      .notNull()
+      .references(() => productos.id),
+    tipo: text('tipo').$type<TipoDeMovimientoDeStock>().notNull(),
+    cantidad: integer('cantidad').notNull(),
+    /** Cuándo se hizo, según la caja: se compara con la fecha de las ventas. */
+    fecha: momento('fecha').notNull(),
+    usuarioId: uuid('usuario_id').references(() => usuarios.id),
+    recibidoEn: creadoEn()
+  },
+  (t) => [
+    index('movimientos_de_stock_comercio_idx').on(t.comercioId),
+    index('movimientos_de_stock_producto_fecha_idx').on(t.productoId, t.fecha),
+    check('movimientos_de_stock_cantidad_no_negativa', sql`${t.cantidad} >= 0`)
   ]
 )
 
@@ -338,7 +368,11 @@ export const itemsDeVenta = pgTable(
     /** El lugar del ítem en la venta, como en el ticket: los ids de una misma venta no ordenan entre sí. */
     orden: integer('orden').notNull().default(0)
   },
-  (t) => [index('items_de_venta_comercio_idx').on(t.comercioId), index('items_de_venta_venta_idx').on(t.ventaId)]
+  (t) => [
+    index('items_de_venta_comercio_idx').on(t.comercioId),
+    index('items_de_venta_venta_idx').on(t.ventaId),
+    index('items_de_venta_producto_idx').on(t.productoId)
+  ]
 )
 
 export type MedioDePago = 'efectivo' | 'debito' | 'credito' | 'qr' | 'transferencia' | 'cuenta_corriente'
