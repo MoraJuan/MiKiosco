@@ -36,6 +36,13 @@
       "when": 1796395570477,
       "tag": "0004_usuarios_y_sesiones",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796402242967,
+      "tag": "0005_actualizaciones_de_precios",
+      "breakpoints": true
     }
   ]
 }

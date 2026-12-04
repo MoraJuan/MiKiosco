@@ -173,6 +173,49 @@ export const codigosDeBarra = pgTable(
   (t) => [primaryKey({ columns: [t.comercioId, t.codigo] }), index('codigos_de_barra_producto_idx').on(t.productoId)]
 )
 
+/**
+ * Una actualización masiva de precios (aumento por porcentaje o lista de un proveedor), para el historial:
+ * quién la hizo, cuándo y qué fue. Lo que cambió de cada producto está en `cambios_de_precio`.
+ */
+export const actualizacionesDePrecios = pgTable(
+  'actualizaciones_de_precios',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id),
+    descripcion: text('descripcion').notNull(),
+    fecha: creadoEn()
+  },
+  (t) => [index('actualizaciones_de_precios_comercio_fecha_idx').on(t.comercioId, t.fecha)]
+)
+
+/** Cómo estaba y cómo quedó cada producto en una actualización. Un producto dado de alta no tiene "antes". */
+export const cambiosDePrecio = pgTable(
+  'cambios_de_precio',
+  {
+    comercioId: comercioId(),
+    actualizacionId: uuid('actualizacion_id')
+      .notNull()
+      .references(() => actualizacionesDePrecios.id),
+    productoId: uuid('producto_id')
+      .notNull()
+      .references(() => productos.id),
+    costoAntesCentavos: centavos('costo_antes_centavos'),
+    precioAntesCentavos: centavos('precio_antes_centavos'),
+    costoDespuesCentavos: centavos('costo_despues_centavos'),
+    precioDespuesCentavos: centavos('precio_despues_centavos').notNull(),
+    /** Si el producto se dio de alta en esta actualización. */
+    nuevo: boolean('nuevo').notNull().default(false)
+  },
+  (t) => [
+    primaryKey({ columns: [t.actualizacionId, t.productoId] }),
+    index('cambios_de_precio_comercio_idx').on(t.comercioId),
+    index('cambios_de_precio_producto_idx').on(t.productoId)
+  ]
+)
+
 /** Un turno de caja: de la apertura (con el efectivo inicial) al cierre con arqueo. */
 export const turnos = pgTable(
   'turnos',
