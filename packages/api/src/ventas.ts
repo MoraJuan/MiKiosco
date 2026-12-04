@@ -2,7 +2,7 @@ import { loteDeVentasSchema, type Venta } from '@kiosco/core'
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
 import { Hono, type MiddlewareHandler } from 'hono'
 import { z } from 'zod'
-import type { CajaAutenticada, VariablesDeCaja } from './cajas'
+import { exigir, type CajaAutenticada, type VariablesDeCaja } from './cajas'
 import { itemsDeVenta, pagosDeVenta, productos, ventas } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { validar } from './validar'
@@ -32,7 +32,7 @@ export function rutasDeVentas(db: BaseDeDatos, cajaAutenticada: Middleware) {
       const resultado = await guardarLote(db, c.get('caja'), c.req.valid('json').ventas)
       return c.json(resultado, 200)
     })
-    .get('/ventas', cajaAutenticada, validar('query', consultaDeVentas), async (c) => {
+    .get('/ventas', cajaAutenticada, exigir('verReportes'), validar('query', consultaDeVentas), async (c) => {
       const { desde, hasta } = c.req.valid('query')
       return c.json({ ventas: await leerVentas(db, c.get('caja').comercioId, new Date(desde), new Date(hasta)) }, 200)
     })

@@ -2,7 +2,7 @@ import { loteDeCajaSchema, type LoteDeCaja, type MedioDeArqueo, type MovimientoD
 import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm'
 import { Hono, type MiddlewareHandler } from 'hono'
 import { z } from 'zod'
-import type { CajaAutenticada, VariablesDeCaja } from './cajas'
+import { exigir, type CajaAutenticada, type VariablesDeCaja } from './cajas'
 import { arqueosDeTurno, movimientosDeCaja, turnos } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { validar } from './validar'
@@ -29,7 +29,7 @@ export function rutasDeTurnos(db: BaseDeDatos, cajaAutenticada: Middleware) {
     .post('/caja', cajaAutenticada, validar('json', loteDeCajaSchema), async (c) => {
       return c.json(await guardarLote(db, c.get('caja'), c.req.valid('json')), 200)
     })
-    .get('/turnos', cajaAutenticada, validar('query', consultaDeTurnos), async (c) => {
+    .get('/turnos', cajaAutenticada, exigir('verReportes'), validar('query', consultaDeTurnos), async (c) => {
       const { desde, hasta } = c.req.valid('query')
       return c.json({ turnos: await leerTurnos(db, c.get('caja').comercioId, new Date(desde), new Date(hasta)) }, 200)
     })
