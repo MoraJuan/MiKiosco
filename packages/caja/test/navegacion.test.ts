@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { pantallaDeTecla } from '../src/estado/navegacion'
+import { pantallaDeTecla, pantallasDe } from '../src/estado/navegacion'
 
 describe('pantallaDeTecla', () => {
   it('F1 es la venta, F2 los productos y F3 la caja', () => {
-    expect(pantallaDeTecla('F1')).toBe('venta')
-    expect(pantallaDeTecla('F2')).toBe('productos')
-    expect(pantallaDeTecla('F3')).toBe('caja')
+    for (const rol of ['dueno', 'empleado'] as const) {
+      expect(pantallaDeTecla('F1', rol)).toBe('venta')
+      expect(pantallaDeTecla('F2', rol)).toBe('productos')
+      expect(pantallaDeTecla('F3', rol)).toBe('caja')
+    }
+  })
+
+  it('F4 lleva a los usuarios solo al dueño; el empleado ni la ve', () => {
+    expect(pantallaDeTecla('F4', 'dueno')).toBe('usuarios')
+    expect(pantallaDeTecla('F4', 'empleado')).toBeNull()
+    expect(pantallasDe('empleado').map((p) => p.id)).toEqual(['venta', 'productos', 'caja'])
   })
 
   it('otras teclas no navegan', () => {
-    expect(pantallaDeTecla('Enter')).toBeNull()
-    expect(pantallaDeTecla('F12')).toBeNull()
+    expect(pantallaDeTecla('Enter', 'dueno')).toBeNull()
+    expect(pantallaDeTecla('F12', 'dueno')).toBeNull()
   })
 })

@@ -1,5 +1,6 @@
 import { formatearPesos, totalDelCarrito } from '@kiosco/core'
 import { useEffect, useState } from 'react'
+import { usePuede } from '../../estado/sesion'
 import { empezarCobro, useVenta } from '../../estado/venta'
 import { AccesosDirectos } from './AccesosDirectos'
 import { CampoDeEscaneo } from './CampoDeEscaneo'
@@ -145,7 +146,9 @@ const ATAJOS_RESUMIDOS = 3
 function Atajos({ resumidos }: { resumidos: boolean }) {
   const [abiertos, setAbiertos] = useState(false)
   const todos = !resumidos || abiertos
-  const visibles = todos ? ATAJOS : ATAJOS.slice(0, ATAJOS_RESUMIDOS)
+  const puedeAnular = usePuede('anularVentas')
+  const atajos = ATAJOS.map((a) => (a.tecla === 'F9' && !puedeAnular ? { ...a, texto: 'Últimas ventas' } : a))
+  const visibles = todos ? atajos : atajos.slice(0, ATAJOS_RESUMIDOS)
 
   return (
     <section className="tarjeta tarjeta--suave atajos-tarjeta" aria-labelledby="titulo-atajos">

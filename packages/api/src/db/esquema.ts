@@ -15,6 +15,7 @@ import {
   uuid,
   type AnyPgColumn
 } from 'drizzle-orm/pg-core'
+import type { Rol } from '@kiosco/core'
 
 /*
  * El esquema de la base en la nube. Reglas:
@@ -55,20 +56,47 @@ export const cajas = pgTable(
   (t) => [index('cajas_comercio_idx').on(t.comercioId)]
 )
 
-export type Rol = 'dueno' | 'cajero'
-
+/**
+ * Quienes usan la caja. Se entra con `usuario` (único en el comercio) y contraseña; de la contraseña se guarda
+ * solo el hash (PBKDF2, ver `usuarios.ts`). La baja es `activo: false` y cierra sus sesiones.
+ */
 export const usuarios = pgTable(
   'usuarios',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     comercioId: comercioId(),
     nombre: text('nombre').notNull(),
-    email: text('email').notNull().unique(),
+    usuario: text('usuario').notNull(),
+    /** Para el panel del dueño, más adelante. En la caja se entra con `usuario`. */
+    email: text('email').unique(),
+    contrasenaHash: text('contrasena_hash').notNull(),
     rol: text('rol').$type<Rol>().notNull(),
     activo: boolean('activo').notNull().default(true),
     creadoEn: creadoEn()
   },
-  (t) => [index('usuarios_comercio_idx').on(t.comercioId)]
+  (t) => [index('usuarios_comercio_idx').on(t.comercioId), unique('usuarios_comercio_usuario_uq').on(t.comercioId, t.usuario)]
+)
+
+/**
+ * Una sesión abierta en una caja: quien entró y en qué caja. Se guarda solo el hash del token. No vence sola,
+ * así la caja sigue vendiendo sin red con quien ya entró; se cierra al salir o al dar de baja al usuario.
+ */
+export const sesiones = pgTable(
+  'sesiones',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    comercioId: comercioId(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id),
+    cajaId: uuid('caja_id')
+      .notNull()
+      .references(() => cajas.id),
+    tokenHash: text('token_hash').notNull().unique(),
+    creadaEn: creadoEn(),
+    cerradaEn: momento('cerrada_en')
+  },
+  (t) => [index('sesiones_comercio_idx').on(t.comercioId), index('sesiones_usuario_idx').on(t.usuarioId)]
 )
 
 export const rubros = pgTable(

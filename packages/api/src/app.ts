@@ -5,6 +5,7 @@ import { rutasDelCatalogo } from './catalogo'
 import { comercios } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { rutasDeTurnos } from './turnos'
+import { rutasDeUsuarios } from './usuarios'
 import { rutasDeVentas } from './ventas'
 
 export type EstadoBase = 'ok' | 'error'
@@ -34,6 +35,7 @@ export function crearApp({ db }: Dependencias) {
       if (!comercio) return c.json({ error: 'Comercio no encontrado' }, 404)
       return c.json(comercio, 200)
     })
+    .route('/', rutasDeUsuarios(db, cajaAutenticada))
     .route('/', rutasDelCatalogo(db, cajaAutenticada))
     .route('/', rutasDeVentas(db, cajaAutenticada))
     .route('/', rutasDeTurnos(db, cajaAutenticada))

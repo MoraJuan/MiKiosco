@@ -13,6 +13,7 @@ import {
   type CierreGuardado,
   type Conteo
 } from '../../datos/turno'
+import { usePuede } from '../../estado/sesion'
 import { sincronizarYa } from '../../estado/sincronizacion'
 
 /*
@@ -137,7 +138,11 @@ function Apertura({ activa, alAbrir }: { activa: boolean; alAbrir: (texto: strin
 }
 
 function Movimiento({ activa, abiertoEn, efectivoInicial }: { activa: boolean; abiertoEn: string; efectivoInicial: number }) {
-  const [tipo, setTipo] = useState<TipoDeMovimiento>('egreso')
+  // El empleado no retira efectivo: solo registra ingresos, y la opción de retiro ni aparece.
+  const puedeRetirar = usePuede('retirarEfectivo')
+  const tipoInicial: TipoDeMovimiento = puedeRetirar ? 'egreso' : 'ingreso'
+  const [elegido, setTipo] = useState<TipoDeMovimiento>(tipoInicial)
+  const tipo: TipoDeMovimiento = puedeRetirar ? elegido : 'ingreso'
   const [monto, setMonto] = useState('')
   const [motivo, setMotivo] = useState('')
   const [aviso, setAviso] = useState<Aviso>(null)
@@ -164,12 +169,12 @@ function Movimiento({ activa, abiertoEn, efectivoInicial }: { activa: boolean; a
     setAviso({ tipo: 'hecho', texto: `${tipo === 'egreso' ? 'Retiro' : 'Ingreso'} de ${formatearPesos(centavos)} registrado.` })
     setMonto('')
     setMotivo('')
-    setTipo('egreso')
+    setTipo(tipoInicial)
     campoMonto.current?.focus()
   }
 
   const alApretarMonto = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === '+' || e.key === '-') {
+    if (puedeRetirar && (e.key === '+' || e.key === '-')) {
       e.preventDefault()
       setTipo(e.key === '+' ? 'ingreso' : 'egreso')
     } else if (e.key === 'Enter') {
@@ -185,8 +190,8 @@ function Movimiento({ activa, abiertoEn, efectivoInicial }: { activa: boolean; a
         Desde las {hora.format(new Date(abiertoEn))}, con <span className="monto">{formatearPesos(efectivoInicial)}</span> de efectivo inicial.
       </p>
 
-      <h3 className="lateral__titulo">Retiro o ingreso de efectivo</h3>
-      <div className="medios" role="radiogroup" aria-label="Tipo de movimiento">
+      <h3 className="lateral__titulo">{puedeRetirar ? 'Retiro o ingreso de efectivo' : 'Ingreso de efectivo'}</h3>
+      <div className="medios" role="radiogroup" aria-label="Tipo de movimiento" hidden={!puedeRetirar}>
         {(
           [
             ['egreso', 'Retiro', '−'],
@@ -264,10 +269,12 @@ function Movimiento({ activa, abiertoEn, efectivoInicial }: { activa: boolean; a
         </p>
       ) : null}
       <dl className="atajos atajos--columna" aria-label="Teclas de la caja">
-        <div>
-          <dt className="tecla">− +</dt>
-          <dd>en el monto: retiro o ingreso</dd>
-        </div>
+        {puedeRetirar ? (
+          <div>
+            <dt className="tecla">− +</dt>
+            <dd>en el monto: retiro o ingreso</dd>
+          </div>
+        ) : null}
         <div>
           <dt className="tecla">Enter</dt>
           <dd>al motivo; en el motivo, guardar</dd>

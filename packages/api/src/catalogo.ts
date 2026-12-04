@@ -1,5 +1,6 @@
 import {
   aplicarCambiosDePrecio,
+  puede,
   cambiosDeProductoSchema,
   cambiosDeProveedorSchema,
   cambiosDeRubroSchema,
@@ -10,7 +11,7 @@ import {
 import { and, eq, gt, inArray, ne, sql, type SQL } from 'drizzle-orm'
 import { Hono, type MiddlewareHandler } from 'hono'
 import { z } from 'zod'
-import type { VariablesDeCaja } from './cajas'
+import type { UsuarioAutenticado, VariablesDeCaja } from './cajas'
 import { codigosDeBarra, comercios, productos, proveedores, rubros } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { validar } from './validar'
@@ -71,6 +72,19 @@ function conFechaIso<T extends { actualizadoEn: Date }>(fila: T): Omit<T, 'actua
   return { ...fila, actualizadoEn: fila.actualizadoEn.toISOString() }
 }
 
+/**
+ * El costo y el margen solo los ve quien tiene permiso (el dueño). Al resto le llegan en null, también en la
+ * sincronización del catálogo: así la caja no los guarda mientras atiende un empleado.
+ */
+function sinCostosSiNoPuede<T extends { costoCentavos: number | null; margenPorcentaje: number | null }>(
+  usuario: UsuarioAutenticado | null,
+  producto: T
+): T {
+  return puede(usuario?.rol, 'verCostos') ? producto : { ...producto, costoCentavos: null, margenPorcentaje: null }
+}
+
+const SIN_PERMISO_DE_COSTOS = 'Tu usuario no puede cargar costos ni márgenes.'
+
 /** Un error del pedido que se le muestra a quien está cargando (código repetido, rubro inexistente). */
 class ErrorDeCarga extends Error {
   constructor(
@@ -80,6 +94,8 @@ class ErrorDeCarga extends Error {
     super(mensaje)
   }
 }
+
+class SinPermiso extends Error {}
 
 export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
   async function leerProducto(comercioId: string, id: string) {
@@ -133,6 +149,7 @@ export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
     new Hono<{ Variables: VariablesDeCaja }>()
       .onError((error, c) => {
         if (error instanceof ErrorDeCarga) return c.json({ error: error.message }, error.status)
+        if (error instanceof SinPermiso) return c.json({ error: error.message }, 403)
         console.error(error)
         return c.json({ error: 'Error interno del servidor' }, 500)
       })
@@ -167,7 +184,7 @@ export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
         ])
         return c.json(
           {
-            productos: filasProductos.map(conFechaIso),
+            productos: filasProductos.map((p) => sinCostosSiNoPuede(c.get('usuario'), conFechaIso(p))),
             rubros: filasRubros.map(conFechaIso),
             proveedores: filasProveedores.map(conFechaIso),
             hasta: hasta.toISOString()
@@ -179,6 +196,9 @@ export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
       .post('/productos', cajaAutenticada, validar('json', productoNuevoSchema), async (c) => {
         const { comercioId } = c.get('caja')
         const { codigos, precioCentavos, costoCentavos, margenPorcentaje, ...resto } = c.req.valid('json')
+        if ((costoCentavos !== null || margenPorcentaje !== null) && !puede(c.get('usuario')?.rol, 'verCostos')) {
+          throw new SinPermiso(SIN_PERMISO_DE_COSTOS)
+        }
         await verificarReferencias(comercioId, resto)
         await verificarCodigosLibres(comercioId, codigos)
         const precio = aplicarCambiosDePrecio(null, { costoCentavos, margenPorcentaje, precioCentavos })
@@ -193,7 +213,7 @@ export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
           }
           return nuevo!.id
         })
-        return c.json((await leerProducto(comercioId, id))!, 201)
+        return c.json(sinCostosSiNoPuede(c.get('usuario'), (await leerProducto(comercioId, id))!), 201)
       })
 
       /** Edita un producto: solo lo que viene. `codigos` reemplaza la lista; `activo: false` lo da de baja. */
@@ -201,6 +221,9 @@ export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
         const { comercioId } = c.get('caja')
         const id = c.req.param('id')
         const { codigos, precioCentavos, costoCentavos, margenPorcentaje, ...resto } = c.req.valid('json')
+        if ((costoCentavos !== undefined || margenPorcentaje !== undefined) && !puede(c.get('usuario')?.rol, 'verCostos')) {
+          throw new SinPermiso(SIN_PERMISO_DE_COSTOS)
+        }
         const anterior = z.uuid().safeParse(id).success ? await leerProducto(comercioId, id) : null
         if (!anterior) return c.json({ error: 'Producto no encontrado' }, 404)
         await verificarReferencias(comercioId, resto)
@@ -219,7 +242,7 @@ export function rutasDelCatalogo(db: BaseDeDatos, cajaAutenticada: Middleware) {
             }
           }
         })
-        return c.json((await leerProducto(comercioId, id))!, 200)
+        return c.json(sinCostosSiNoPuede(c.get('usuario'), (await leerProducto(comercioId, id))!), 200)
       })
 
       .post('/rubros', cajaAutenticada, validar('json', rubroSchema), async (c) => {

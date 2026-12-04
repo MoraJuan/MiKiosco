@@ -7,12 +7,29 @@ import type { RespuestaDeSubidaDeCaja, SubirCaja } from './datos/turno'
 /** El token con el que esta caja se identifica ante la API (`VITE_TOKEN_CAJA` en el `.env`). */
 export const tokenDeCaja: string | undefined = import.meta.env.VITE_TOKEN_CAJA || undefined
 
+/** El token de la sesión de quien atiende, si alguien entró. Lo maneja `estado/sesion.ts`. */
+let tokenDeSesion: string | null = null
+let alCerrarseLaSesion: () => void = () => {}
+
+/** Desde ahora cada pedido lleva este token de sesión en `X-Sesion` (null: ninguno). */
+export function usarTokenDeSesion(token: string | null) {
+  tokenDeSesion = token
+}
+
+/** Qué hacer cuando la API avisa que la sesión se cerró (salió en otra parte, lo dieron de baja). */
+export function cuandoSeCierreLaSesion(hacer: () => void) {
+  alCerrarseLaSesion = hacer
+}
+
 /**
- * Cliente tipado de la API, con el token de la caja en cada pedido.
+ * Cliente tipado de la API, con el token de la caja en cada pedido y el de la sesión si alguien entró.
  * En desarrollo Vite pasa /api a la API; en producción se usa VITE_API_URL.
  */
 export const api = hc<AppType>(import.meta.env.VITE_API_URL ?? '/', {
-  headers: (): Record<string, string> => (tokenDeCaja ? { Authorization: `Bearer ${tokenDeCaja}` } : {})
+  headers: (): Record<string, string> => ({
+    ...(tokenDeCaja ? { Authorization: `Bearer ${tokenDeCaja}` } : {}),
+    ...(tokenDeSesion ? { 'X-Sesion': tokenDeSesion } : {})
+  })
 })
 
 /** Un pedido que no llegó a la API (sin red, servidor caído) o que la API rechazó, con un mensaje para mostrar. */
@@ -28,6 +45,9 @@ export class ErrorDeApi extends Error {
   get sinConexion() {
     return this.status === null
   }
+
+  /** La API avisó que la sesión de quien atendía se cerró: la caja ya volvió a pedir que entre alguien. */
+  sesionCerrada = false
 }
 
 /**
@@ -41,13 +61,20 @@ export async function pedir<T>(hacer: () => Promise<{ ok: boolean; status: numbe
   } catch {
     throw new ErrorDeApi('No hay conexión con el servidor.', null)
   }
-  const cuerpo = (await res.json().catch(() => null)) as { error?: unknown } | null
+  const cuerpo = (await res.json().catch(() => null)) as { error?: unknown; codigo?: unknown } | null
   if (res.ok) return cuerpo as T
   // Sin cuerpo de la API y con un 5xx, respondió otro (el proxy de Vite, un balanceador): la API no está.
   if (res.status >= 500 && typeof cuerpo?.error !== 'string') throw new ErrorDeApi('No hay conexión con el servidor.', null)
-  if (res.status === 401) throw new ErrorDeApi('Esta caja no está autorizada: revisá VITE_TOKEN_CAJA.', 401)
+  if (res.status === 401 && cuerpo?.codigo === 'caja') {
+    throw new ErrorDeApi('Esta caja no está autorizada: revisá VITE_TOKEN_CAJA.', 401)
+  }
   const mensaje = typeof cuerpo?.error === 'string' ? cuerpo.error : `El servidor respondió con un error (${res.status}).`
-  throw new ErrorDeApi(mensaje, res.status)
+  const error = new ErrorDeApi(mensaje, res.status)
+  if (res.status === 401 && cuerpo?.codigo === 'sesion') {
+    error.sesionCerrada = true
+    alCerrarseLaSesion()
+  }
+  throw error
 }
 
 /** `POST /api/ventas`, para `subirPendientes`. */

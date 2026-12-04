@@ -124,3 +124,20 @@ export const IconoFlecha = (p: Props) => (
     <path d="m9 6 6 6-6 6" />
   </Icono>
 )
+
+export const IconoPersonas = (p: Props) => (
+  <Icono {...p}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+    <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+    <path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+  </Icono>
+)
+
+export const IconoSalir = (p: Props) => (
+  <Icono {...p}>
+    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+    <path d="M9 16l-4-4 4-4" />
+    <path d="M5 12h11" />
+  </Icono>
+)

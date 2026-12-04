@@ -29,6 +29,11 @@ export async function sincronizarCatalogo(db: BaseLocal, pedir: PedirCatalogo): 
   })
 }
 
+/** Hace que la próxima sincronización baje el catálogo entero, no solo lo cambiado. */
+export async function olvidarSincronizacionDelCatalogo(db: BaseLocal): Promise<void> {
+  await db.meta.delete(CLAVE_HASTA)
+}
+
 /** Guarda en la base local lo que devolvió la API (un catálogo o lo que se acaba de cargar), pisando lo que había. */
 export async function guardarEnCatalogoLocal(
   db: BaseLocal,
