@@ -22,9 +22,11 @@ export type Permiso =
   | 'administrarUsuarios'
   /** Ver las ventas y los turnos del comercio desde la API (reportes). */
   | 'verReportes'
+  /** Actualizar precios en masa: aumento por porcentaje y listas de proveedores. */
+  | 'actualizarPrecios'
 
 const PERMISOS: Record<Rol, readonly Permiso[]> = {
-  dueno: ['verCostos', 'anularVentas', 'retirarEfectivo', 'administrarUsuarios', 'verReportes'],
+  dueno: ['verCostos', 'anularVentas', 'retirarEfectivo', 'administrarUsuarios', 'verReportes', 'actualizarPrecios'],
   empleado: []
 }
 
