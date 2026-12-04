@@ -5,9 +5,9 @@ import { create } from 'zustand'
  * quien atiende tiene una mano en el lector y la otra en el teclado.
  */
 export const PANTALLAS = [
-  { id: 'venta', tecla: 'F1', titulo: 'Venta' },
-  { id: 'productos', tecla: 'F2', titulo: 'Productos' },
-  { id: 'caja', tecla: 'F3', titulo: 'Caja' }
+  { id: 'venta', tecla: 'F1', titulo: 'Venta', encabezado: 'Nueva venta', bajada: 'Escaneá un producto o escribí su nombre' },
+  { id: 'productos', tecla: 'F2', titulo: 'Productos', encabezado: 'Productos', bajada: 'Cargá, buscá y editá el catálogo' },
+  { id: 'caja', tecla: 'F3', titulo: 'Caja', encabezado: 'Caja', bajada: 'Apertura, retiros, ingresos y cierre del turno' }
 ] as const
 
 export type Pantalla = (typeof PANTALLAS)[number]['id']

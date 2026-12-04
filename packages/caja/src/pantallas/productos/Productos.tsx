@@ -38,10 +38,7 @@ export function Productos({ activa }: { activa: boolean }) {
   }
 
   return (
-    <section aria-labelledby="titulo-productos">
-      <h1 id="titulo-productos" className="visualmente-oculto">
-        Productos
-      </h1>
+    <section aria-label="Productos">
       <div className="pestanas" role="tablist" aria-label="Catálogo" onKeyDown={moverConFlechas}>
         {SECCIONES.map((s, i) => (
           <button

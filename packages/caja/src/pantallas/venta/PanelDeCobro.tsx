@@ -1,6 +1,7 @@
 import { estadoDelCobro, formatearPesos, NOMBRE_DEL_MEDIO, textoACentavos, type MedioDePago } from '@kiosco/core'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { avisar, cancelarCobro, elegirMedio, pagar, sacarUltimoPago, useVenta } from '../../estado/venta'
+import { IconoTarjeta } from '../../Iconos'
 import { campos } from './foco'
 
 /** Los medios que se cobran desde la caja, con su tecla. La cuenta corriente llega con los clientes. */
@@ -70,93 +71,105 @@ export function PanelDeCobro() {
   }
 
   return (
-    <section className="cobro" aria-labelledby="titulo-cobro">
-      <h2 id="titulo-cobro" className="cobro__titulo">
-        Cobrar
-      </h2>
-
-      <dl className="cobro__cifras">
-        <div>
-          <dt>Total</dt>
-          <dd className="monto">{formatearPesos(estado.totalCentavos)}</dd>
-        </div>
-        {cobro.pagos.map((p) => (
-          <div key={p.medio}>
-            <dt>{NOMBRE_DEL_MEDIO[p.medio].replace(/^./, (l) => l.toUpperCase())}</dt>
-            <dd className="monto">{formatearPesos(p.montoCentavos)}</dd>
+    <section className="tarjeta cobro" aria-labelledby="titulo-cobro">
+      <header className="tarjeta__cabecera-oscura">
+        <h2 id="titulo-cobro" className="tarjeta__titulo">
+          <IconoTarjeta tamano={24} />
+          Cobrar
+        </h2>
+      </header>
+      <div className="cobro__cuerpo">
+        <dl className="cobro__cifras">
+          <div>
+            <dt>Total</dt>
+            <dd className="monto">{formatearPesos(estado.totalCentavos)}</dd>
           </div>
-        ))}
-        <div className="cobro__falta">
-          <dt>Falta</dt>
-          <dd className="monto">{formatearPesos(estado.faltaCentavos)}</dd>
-        </div>
-      </dl>
+          {cobro.pagos.map((p) => (
+            <div key={p.medio}>
+              <dt>{NOMBRE_DEL_MEDIO[p.medio].replace(/^./, (l) => l.toUpperCase())}</dt>
+              <dd className="monto">{formatearPesos(p.montoCentavos)}</dd>
+            </div>
+          ))}
+          <div className="cobro__falta">
+            <dt>Falta</dt>
+            <dd className="monto">{formatearPesos(estado.faltaCentavos)}</dd>
+          </div>
+        </dl>
 
-      <div className="medios" role="radiogroup" aria-label="Medio de pago">
-        {MEDIOS.map((m) => (
-          <button
-            key={m.medio}
-            type="button"
-            role="radio"
-            aria-checked={medio === m.medio}
-            aria-keyshortcuts={m.tecla}
-            className="medio"
-            tabIndex={-1}
-            onClick={() => {
-              elegirMedio(m.medio)
-              campos.monto?.focus()
+        <div className="medios" role="radiogroup" aria-label="Medio de pago">
+          {MEDIOS.map((m) => (
+            <button
+              key={m.medio}
+              type="button"
+              role="radio"
+              aria-checked={medio === m.medio}
+              aria-keyshortcuts={m.tecla}
+              className="medio"
+              tabIndex={-1}
+              onClick={() => {
+                elegirMedio(m.medio)
+                campos.monto?.focus()
+              }}
+            >
+              <span className="tecla">{m.tecla}</span>
+              {m.titulo}
+            </button>
+          ))}
+        </div>
+
+        <div className="campo">
+          <label className="campo__etiqueta" htmlFor="monto-cobro">
+            {medio === 'efectivo' ? 'Recibido en efectivo' : `Monto con ${titulo.toLowerCase()}`}
+          </label>
+          <input
+            ref={(el) => {
+              campos.monto = el
             }}
+            id="monto-cobro"
+            className="entrada entrada--grande entrada--monto"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={formatearPesos(estado.faltaCentavos)}
+            aria-describedby="ayuda-cobro"
+            aria-invalid={aviso?.tipo === 'error' ? true : undefined}
+            disabled={guardando}
+            value={monto}
+            onChange={(e) => setMonto(e.target.value)}
+            onKeyDown={alApretar}
+          />
+          <p
+            id="ayuda-cobro"
+            className={`campo__ayuda${aviso?.tipo === 'error' ? ' campo__ayuda--error' : ''}`}
+            role="status"
           >
-            <span className="tecla">{m.tecla}</span>
-            {m.titulo}
-          </button>
-        ))}
-      </div>
+            {aviso?.tipo === 'error'
+              ? aviso.texto
+              : guardando
+                ? 'Guardando la venta…'
+                : 'Enter sin monto: paga justo lo que falta.'}
+          </p>
+        </div>
 
-      <div className="campo">
-        <label className="campo__etiqueta" htmlFor="monto-cobro">
-          {medio === 'efectivo' ? 'Recibido en efectivo' : `Monto con ${titulo.toLowerCase()}`}
-        </label>
-        <input
-          ref={(el) => {
-            campos.monto = el
-          }}
-          id="monto-cobro"
-          className="entrada entrada--grande entrada--monto"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder={formatearPesos(estado.faltaCentavos)}
-          aria-describedby="ayuda-cobro"
-          aria-invalid={aviso?.tipo === 'error' ? true : undefined}
-          disabled={guardando}
-          value={monto}
-          onChange={(e) => setMonto(e.target.value)}
-          onKeyDown={alApretar}
-        />
-        <p id="ayuda-cobro" className={`campo__ayuda${aviso?.tipo === 'error' ? ' campo__ayuda--error' : ''}`} role="status">
-          {aviso?.tipo === 'error' ? aviso.texto : guardando ? 'Guardando la venta…' : 'Enter sin monto: paga justo lo que falta.'}
-        </p>
+        <dl className="atajos atajos--columna" aria-label="Teclas del cobro">
+          <div>
+            <dt className="tecla">E D C Q T</dt>
+            <dd>medio de pago</dd>
+          </div>
+          <div>
+            <dt className="tecla">Enter</dt>
+            <dd>registrar el pago; si cubre el total, guarda la venta</dd>
+          </div>
+          <div>
+            <dt className="tecla">Supr</dt>
+            <dd>sacar el último pago</dd>
+          </div>
+          <div>
+            <dt className="tecla">Esc</dt>
+            <dd>volver a la venta</dd>
+          </div>
+        </dl>
       </div>
-
-      <dl className="atajos atajos--columna" aria-label="Teclas del cobro">
-        <div>
-          <dt className="tecla">E D C Q T</dt>
-          <dd>medio de pago</dd>
-        </div>
-        <div>
-          <dt className="tecla">Enter</dt>
-          <dd>registrar el pago; si cubre el total, guarda la venta</dd>
-        </div>
-        <div>
-          <dt className="tecla">Supr</dt>
-          <dd>sacar el último pago</dd>
-        </div>
-        <div>
-          <dt className="tecla">Esc</dt>
-          <dd>volver a la venta</dd>
-        </div>
-      </dl>
     </section>
   )
 }

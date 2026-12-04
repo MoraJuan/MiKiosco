@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import type { Producto } from '../../datos/catalogo'
 import { db } from '../../datos/db'
 import { agregarProducto } from '../../estado/venta'
+import { IconoEstrella } from '../../Iconos'
 import { enfocarCampoDeVenta } from './foco'
 
 /** Los primeros nueve tienen tecla (Alt+1 a Alt+9); el resto se elige con Tab o con el mouse. */
@@ -38,11 +39,12 @@ export function AccesosDirectos({ activa }: { activa: boolean }) {
   if (accesos.length === 0) return null
 
   return (
-    <section className="accesos" aria-labelledby="titulo-accesos">
-      <h2 id="titulo-accesos" className="lateral__titulo">
+    <section className="tarjeta accesos" aria-labelledby="titulo-accesos">
+      <h2 id="titulo-accesos" className="tarjeta__titulo tarjeta__titulo--chico">
+        <IconoEstrella tamano={20} className="icono-acento" />
         Accesos directos
       </h2>
-      <div className="accesos__grilla">
+      <div className="accesos__lista">
         {accesos.map((p, i) => (
           <button
             key={p.id}
@@ -51,11 +53,14 @@ export function AccesosDirectos({ activa }: { activa: boolean }) {
             aria-keyshortcuts={i < CON_TECLA ? `Alt+${i + 1}` : undefined}
             onClick={() => agregar(p)}
           >
-            <span className="acceso__nombre">{p.nombre}</span>
-            <span className="acceso__pie">
-              <span className="monto">{formatearPesos(p.precioCentavos)}</span>
-              {i < CON_TECLA ? <span className="tecla">Alt {i + 1}</span> : null}
+            <span className="acceso__inicial" aria-hidden="true">
+              {p.nombre.trim().charAt(0).toUpperCase()}
             </span>
+            <span className="acceso__textos">
+              <span className="acceso__nombre">{p.nombre}</span>
+              <span className="acceso__precio monto">{formatearPesos(p.precioCentavos)}</span>
+            </span>
+            {i < CON_TECLA ? <span className="tecla tecla--acento">Alt {i + 1}</span> : null}
           </button>
         ))}
       </div>

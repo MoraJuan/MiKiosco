@@ -51,10 +51,7 @@ export function Caja({ activa }: { activa: boolean }) {
   }, [activa, turno])
 
   return (
-    <section className={`turno${turno && cerrando ? ' turno--cerrando' : ''}`} aria-labelledby="titulo-caja">
-      <h1 id="titulo-caja" className="visualmente-oculto">
-        Caja
-      </h1>
+    <section className={`turno${turno && cerrando ? ' turno--cerrando' : ''}`} aria-label="Caja">
       <div className="panel-carga">
         {cargando ? null : !turno ? (
           <Apertura activa={activa} alAbrir={(texto) => setAviso({ tipo: 'hecho', texto })} />
