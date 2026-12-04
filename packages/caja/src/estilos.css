@@ -1,51 +1,62 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · idea: "a counter tool read from a metre away, driven by the scanner and the keyboard" · vibe: "plain, sturdy, legible, shop-counter green"
- * paper: oklch(97.2% 0.006 155) · accent: oklch(50% 0.13 152) · display: Atkinson Hyperlegible Next · body: Atkinson Hyperlegible Next · outlier: Atkinson Hyperlegible Mono (prices and barcodes only)
- * nav: top bar, wordmark + F-key tabs + connection status · signature: the barcode field, scanned first, set big in mono · states: loading, empty, empty search, error, offline
- * axes: light/grotesk-sans/chromatic-green · posture: restrained (the bar is a declared field colour, not accent) · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, an app shell is a top bar by convention; kept it and put the variety in the scan-first form and the mono price column */
-
 /*
- * El sistema de diseño de la caja. Todo color, fuente, espacio y radio sale de estos tokens:
- * las pantallas nuevas (venta, caja, sincronización) los reutilizan en vez de inventar valores.
+ * El sistema de diseño de la caja. Todo color, fuente, espacio, radio y sombra sale de estos tokens:
+ * las pantallas los reutilizan en vez de inventar valores.
+ * Forma: barra lateral verde oscuro con la marca y las pantallas; a la derecha, encabezado con título y bajada,
+ * y el contenido en tarjetas blancas de bordes redondeados sobre un fondo gris verdoso.
  * Reglas: OKLCH con neutros teñidos hacia el verde de la marca, un solo acento, foco visible al instante,
- * montos en mono con cifras tabulares, controles de 40px, todo operable con teclado.
+ * montos en mono con cifras tabulares, controles de 40px, todo operable con teclado. Hay tema claro y oscuro:
+ * el oscuro solo redefine los tokens de color.
  */
 
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 
 :root {
-  /* Color: papel, tinta y neutros teñidos (tono 155); un acento verde; la barra es el campo de la marca. */
-  --color-paper: oklch(97.2% 0.006 155);
-  --color-paper-2: oklch(94.6% 0.009 155);
-  --color-paper-3: oklch(91.5% 0.012 155);
-  --color-rule: oklch(88% 0.012 155);
-  --color-muted: oklch(50% 0.016 155);
+  color-scheme: light;
+
+  /* Color: fondo de la app, superficies (tarjetas y controles), tinta y neutros teñidos (tono 155). */
+  --color-fondo: oklch(96.4% 0.006 155);
+  --color-paper: oklch(99.6% 0.002 155);
+  --color-paper-2: oklch(96.8% 0.007 155);
+  --color-paper-3: oklch(93.2% 0.01 155);
+  --color-rule: oklch(90.5% 0.01 155);
+  --color-muted: oklch(52% 0.016 155);
   --color-ink-2: oklch(37% 0.016 155);
-  --color-ink: oklch(21% 0.014 155);
-  --color-accent: oklch(48% 0.13 152);
-  --color-accent-hover: oklch(42% 0.12 152);
+  --color-ink: oklch(20% 0.02 160);
+  /* El acento: el verde del botón de cobrar y de lo elegido. */
+  --color-accent: oklch(40% 0.1 155);
+  --color-accent-hover: oklch(35% 0.095 155);
   --color-accent-ink: oklch(98.5% 0.006 152);
-  --color-accent-wash: oklch(93.5% 0.035 152);
-  --color-focus: oklch(52% 0.19 150);
-  --color-field: oklch(30% 0.045 158);
-  --color-field-2: oklch(36% 0.045 158);
-  --color-field-ink: oklch(96% 0.012 155);
-  --color-field-muted: oklch(80% 0.03 155);
+  --color-accent-wash: oklch(94% 0.035 152);
+  --color-accent-vivo: oklch(56% 0.15 150);
+  --color-focus: oklch(52% 0.17 150);
+  /* El campo de la marca: la barra lateral y la cabecera de la venta actual. */
+  --color-field: oklch(33% 0.075 157);
+  --color-field-2: oklch(41% 0.085 155);
+  --color-field-3: oklch(28% 0.065 158);
+  --color-field-ink: oklch(97% 0.012 155);
+  --color-field-muted: oklch(84% 0.03 155);
   --color-focus-on-field: oklch(86% 0.14 150);
   --color-error: oklch(50% 0.19 27);
   --color-error-wash: oklch(95.5% 0.025 27);
   --color-warning: oklch(80% 0.13 78);
-  --color-warning-ink: oklch(28% 0.06 70);
+  --color-warning-ink: oklch(32% 0.07 70);
   --color-warning-wash: oklch(95.5% 0.04 85);
   --color-success: oklch(48% 0.12 150);
+
+  /* Sombras: suaves y amplias, apenas teñidas. Separan las tarjetas del fondo sin bordes. */
+  --sombra-tarjeta: 0 1px 2px oklch(30% 0.03 155 / 0.06), 0 6px 24px oklch(30% 0.03 155 / 0.07);
+  --sombra-campo: 0 2px 10px oklch(30% 0.05 155 / 0.08);
+  --color-ilus-lector: oklch(30% 0.012 160);
 
   /* Tipografía: una familia legible a un metro; la mono solo para precios y códigos de barra. */
   --font-body: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-body);
   --font-outlier: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
   --peso-normal: 400;
+  --peso-medio: 600;
   --peso-fuerte: 700;
+  --peso-negro: 800;
 
   /* Escala de texto 1.2 desde 17px: se lee de pie, del otro lado del mostrador. */
   --text-xs: 0.875rem;
@@ -56,7 +67,7 @@
   --text-2xl: 1.836rem;
   --text-3xl: 2.2rem;
   /* El total se achica en pantallas de 1024 (las PCs viejas) para entrar entero en su columna. */
-  --text-total: clamp(2.75rem, 4.4vw, 4rem);
+  --text-total: clamp(2.75rem, 4vw, 3.75rem);
 
   /* Espacios. Nada de largos sueltos: siempre un token. */
   --space-3xs: 2px;
@@ -68,11 +79,13 @@
   --space-xl: 40px;
   --space-2xl: 64px;
 
-  /* Controles de app: 40px de alto, 48px el campo principal de una pantalla (el código, el total). */
+  /* Controles de app: 40px de alto, 52px el principal de una pantalla, 72px el campo del lector. */
   --alto-control: 40px;
   --alto-control-grande: 52px;
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --alto-escaneo: 72px;
+  --radius-control: 8px;
+  --radius-panel: 16px;
+  --radius-tarjeta: 20px;
   --radius-pill: 999px;
   --rule-hair: 1px;
   --ancho-formulario: 27rem;
@@ -81,12 +94,43 @@
   --dur-micro: 120ms;
   --dur-short: 220ms;
 
-  /* La columna del total y el cobro en la venta. */
-  --ancho-lateral: 24rem;
+  /* La barra lateral y la columna del total y el cobro en la venta. */
+  --ancho-barra: 12rem;
+  --ancho-lateral: 30rem;
 
   --z-dropdown: 100;
   --z-sticky: 200;
   --z-sticky-nav: 300;
+}
+
+/* Tema oscuro: mismos nombres, otros valores. Las superficies suben de claridad hacia el frente. */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --color-fondo: oklch(17% 0.01 158);
+  --color-paper: oklch(21.5% 0.012 158);
+  --color-paper-2: oklch(25% 0.014 158);
+  --color-paper-3: oklch(29% 0.016 158);
+  --color-rule: oklch(31% 0.016 158);
+  --color-muted: oklch(68% 0.016 155);
+  --color-ink-2: oklch(82% 0.014 155);
+  --color-ink: oklch(95.5% 0.008 155);
+  --color-accent: oklch(52% 0.12 153);
+  --color-accent-hover: oklch(57% 0.13 152);
+  --color-accent-ink: oklch(98.5% 0.006 152);
+  --color-accent-wash: oklch(30% 0.05 153);
+  --color-accent-vivo: oklch(72% 0.17 150);
+  --color-focus: oklch(76% 0.16 150);
+  --color-field: oklch(25% 0.05 158);
+  --color-field-2: oklch(32% 0.065 156);
+  --color-field-3: oklch(21% 0.04 158);
+  --color-error: oklch(72% 0.16 27);
+  --color-error-wash: oklch(28% 0.06 27);
+  --color-warning-ink: oklch(88% 0.1 85);
+  --color-warning-wash: oklch(30% 0.05 80);
+  --color-success: oklch(72% 0.15 150);
+  --sombra-tarjeta: 0 1px 2px oklch(0% 0 0 / 0.3), 0 6px 24px oklch(0% 0 0 / 0.25);
+  --sombra-campo: 0 2px 10px oklch(0% 0 0 / 0.3);
+  --color-ilus-lector: oklch(44% 0.012 160);
 }
 
 *,
@@ -101,12 +145,12 @@ body {
 }
 
 html {
-  scrollbar-color: var(--color-muted) var(--color-paper);
+  scrollbar-color: var(--color-muted) var(--color-fondo);
 }
 
 body {
   margin: 0;
-  background: var(--color-paper);
+  background: var(--color-fondo);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-md);
@@ -191,91 +235,252 @@ textarea {
   font-size: var(--text-xs);
   line-height: 1.5;
   text-align: center;
+  white-space: nowrap;
 }
 
-/* ---------- La estructura: barra arriba, pantalla abajo ---------- */
-
-.caja {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr;
+/* La tecla dentro de un chip o una fila de atajos: con fondo, como la tecla real. */
+.tecla--suave {
+  border-color: transparent;
+  background: oklch(100% 0 0 / 0.16);
+  padding: var(--space-3xs) var(--space-xs);
 }
 
-.barra {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky-nav);
+.tecla--acento {
+  padding: var(--space-3xs) var(--space-xs);
+  border: 2px solid var(--color-accent);
+  color: var(--color-accent);
+  font-weight: var(--peso-fuerte);
+}
+
+/* ---------- Tarjetas: el bloque de todo el contenido ---------- */
+
+.tarjeta {
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-paper);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+/* Una tarjeta secundaria: casi del color del fondo, sin sombra. */
+.tarjeta--suave {
+  background: var(--color-paper-2);
+  box-shadow: none;
+  border: var(--rule-hair) solid var(--color-rule);
+}
+
+.tarjeta__titulo {
   display: flex;
   align-items: center;
-  gap: var(--space-lg);
-  padding: var(--space-xs) var(--space-lg);
+  gap: var(--space-sm);
+  font-size: var(--text-lg);
+  font-weight: var(--peso-fuerte);
+}
+
+.tarjeta__titulo--chico {
+  font-size: var(--text-md);
+}
+
+/* La cabecera verde de la venta actual y del cobro. */
+.tarjeta__cabecera-oscura {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-tarjeta) var(--radius-tarjeta) 0 0;
   background: var(--color-field);
   color: var(--color-field-ink);
 }
 
-.barra :focus-visible {
+.icono-acento {
+  color: var(--color-accent-vivo);
+  flex-shrink: 0;
+}
+
+.girado {
+  transform: rotate(90deg);
+}
+
+/* Un botón chico redondeado: «Ver todos». */
+.chip-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .chip-boton:hover {
+    background: var(--color-rule);
+  }
+}
+
+/* Un botón que es solo un ícono: el del tema. */
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .boton-icono:hover {
+    background: var(--color-paper-3);
+  }
+}
+
+/* ---------- La estructura: barra lateral a la izquierda, encabezado y pantalla a la derecha ---------- */
+
+.caja {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--ancho-barra) minmax(0, 1fr);
+}
+
+.lateral-app {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-nav);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg) var(--space-sm);
+  overflow: hidden;
+  /* Un brillo suave abajo, como en la marca: el verde no queda plano. */
+  background: radial-gradient(120% 40% at 0% 100%, var(--color-field-2), transparent 70%), var(--color-field);
+  color: var(--color-field-ink);
+}
+
+.lateral-app :focus-visible {
   outline-color: var(--color-focus-on-field);
 }
 
 .marca {
-  font-weight: var(--peso-fuerte);
-  font-size: var(--text-lg);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2xs);
+  padding-bottom: var(--space-sm);
+  font-weight: var(--peso-negro);
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
 }
 
 .navegacion {
-  display: flex;
-  gap: var(--space-2xs);
-  margin-right: auto;
+  display: grid;
+  gap: var(--space-xs);
 }
 
 .pestana {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--alto-control);
+  gap: var(--space-sm);
+  min-height: 52px;
   padding: 0 var(--space-sm);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   background: transparent;
   color: var(--color-field-muted);
+  font-weight: var(--peso-medio);
+  text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+.pestana svg {
+  flex-shrink: 0;
+}
+
+.pestana__titulo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* La tecla de la pantalla: tenue, se aprende sin estorbar. */
+.pestana .tecla {
+  border-color: transparent;
+  background: oklch(100% 0 0 / 0.08);
+  color: var(--color-field-muted);
+  font-size: 0.75rem;
 }
 
 @media (hover: hover) {
   .pestana:hover {
-    background: var(--color-field-2);
+    background: var(--color-field-3);
     color: var(--color-field-ink);
   }
 }
 
 .pestana[aria-current='page'] {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-field-2);
+  color: var(--color-field-ink);
   font-weight: var(--peso-fuerte);
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.08);
+}
+
+.lateral-app__estado {
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: auto;
 }
 
 .conexion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  justify-self: start;
   padding: var(--space-2xs) var(--space-sm);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
-  background: var(--color-field-2);
+  line-height: 1.3;
+  background: var(--color-field-3);
   color: var(--color-field-ink);
+}
+
+.conexion__punto {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-field-muted);
+}
+
+.conexion--conectada .conexion__punto {
+  background: oklch(78% 0.18 148);
+  box-shadow: 0 0 0 3px oklch(78% 0.18 148 / 0.25);
 }
 
 .conexion--sin-red,
 .conexion--sin-api {
   background: var(--color-warning);
-  color: var(--color-warning-ink);
+  color: oklch(28% 0.06 70);
   font-weight: var(--peso-fuerte);
+}
+
+.conexion--sin-red .conexion__punto,
+.conexion--sin-api .conexion__punto {
+  background: oklch(28% 0.06 70);
 }
 
 /* Cuántas ventas esperan subir. Sin conexión es lo normal; si no baja con conexión, hay algo para mirar. */
 .pendientes {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   color: var(--color-field-muted);
-  white-space: nowrap;
 }
 
 .pendientes--trabada {
@@ -283,9 +488,43 @@ textarea {
   font-weight: var(--peso-fuerte);
 }
 
+.contenido {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+}
+
+.encabezado__icono {
+  display: grid;
+  place-items: center;
+  color: var(--color-accent);
+}
+
+.encabezado__textos {
+  flex: 1;
+  min-width: 0;
+}
+
+.encabezado__titulo {
+  font-size: var(--text-2xl);
+  font-weight: var(--peso-negro);
+  letter-spacing: -0.015em;
+}
+
+.encabezado__bajada {
+  color: var(--color-ink-2);
+}
+
 .pantalla {
   min-width: 0;
-  padding: var(--space-lg);
+  padding: 0 var(--space-lg) var(--space-lg);
 }
 
 /* ---------- Controles ---------- */
@@ -305,7 +544,9 @@ textarea {
   font-weight: var(--peso-fuerte);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
 }
 
 /* El blanco del puntero llega a 44px aunque el botón mida 40. */
@@ -347,6 +588,10 @@ textarea {
 
 .boton--peligro {
   color: var(--color-error);
+}
+
+.boton svg {
+  flex-shrink: 0;
 }
 
 .campo {
@@ -551,38 +796,43 @@ select.entrada {
   color: var(--color-ink);
 }
 
-/* ---------- Pestañas dentro de una pantalla ---------- */
+/* ---------- Pestañas dentro de una pantalla: segmentos sobre un riel ---------- */
 
 .pestanas {
-  display: flex;
-  gap: var(--space-lg);
+  display: inline-flex;
+  gap: var(--space-2xs);
   margin-bottom: var(--space-lg);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
+  padding: var(--space-2xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
 }
 
 .pestanas [role='tab'] {
   min-height: var(--alto-control);
-  padding: 0 var(--space-2xs);
+  padding: 0 var(--space-lg);
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--color-ink-2);
+  font-weight: var(--peso-medio);
   cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .pestanas [role='tab'][aria-selected='true'] {
-  border-bottom-color: var(--color-accent);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-weight: var(--peso-fuerte);
+  box-shadow: var(--sombra-campo);
 }
 
 /* ---------- Venta ---------- */
 
-/* Dos columnas: a la izquierda el campo y los renglones; a la derecha, fija, el total (o el cobro). */
+/* Dos columnas: a la izquierda el campo, los atajos y los renglones; a la derecha, fija, la venta actual (o el cobro). */
 .venta {
   display: grid;
   gap: var(--space-lg);
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, var(--ancho-lateral));
+  grid-template-columns: minmax(0, 1fr) clamp(19rem, 30vw, var(--ancho-lateral));
   align-items: start;
 }
 
@@ -594,7 +844,7 @@ select.entrada {
 
 .venta__lateral {
   position: sticky;
-  top: calc(var(--alto-control) + var(--space-lg) * 2);
+  top: var(--space-lg);
   display: grid;
   gap: var(--space-lg);
 }
@@ -604,22 +854,77 @@ select.entrada {
   color: var(--color-ink-2);
 }
 
-/* El campo del lector: grande. Los resultados se abren debajo del aviso, encima de los renglones, sin empujarlos. */
+/* El campo del lector: la firma de la pantalla. Grande, blanco, con borde verde y el ícono del código. */
 .escaneo {
   position: relative;
   display: grid;
   gap: var(--space-2xs);
 }
 
+.escaneo__caja {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--alto-escaneo);
+  padding: 0 var(--space-sm) 0 var(--space-lg);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-panel);
+  background: var(--color-paper);
+  box-shadow: var(--sombra-campo);
+  transition: box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.escaneo__caja:focus-within {
+  box-shadow:
+    0 0 0 4px var(--color-accent-wash),
+    var(--sombra-campo);
+}
+
+.escaneo__caja:has([aria-invalid='true']) {
+  border-color: var(--color-error);
+}
+
+.escaneo__icono {
+  flex-shrink: 0;
+  color: var(--color-ink);
+}
+
+/* El foco se ve en el marco de la caja, no en el campo: el campo no lleva borde propio. */
 .escaneo__entrada {
-  min-height: var(--alto-control-grande);
-  font-size: var(--text-2xl);
+  flex: 1;
+  min-width: 0;
+  min-height: calc(var(--alto-escaneo) - 4px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-xl);
+  outline: none;
+}
+
+.escaneo__entrada::placeholder {
+  color: var(--color-muted);
+}
+
+.escaneo__teclado {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent-wash);
+  color: var(--color-accent);
 }
 
 .escaneo__aviso {
   min-height: 1lh;
+  padding-inline: var(--space-xs);
   font-size: var(--text-md);
   color: var(--color-ink-2);
+}
+
+.escaneo__aviso:empty {
+  min-height: 0;
 }
 
 .escaneo__aviso--error {
@@ -629,16 +934,17 @@ select.entrada {
 
 .resultados {
   position: absolute;
-  top: 100%;
+  top: calc(var(--alto-escaneo) + var(--space-2xs));
   left: 0;
   right: 0;
   z-index: var(--z-dropdown);
   margin: 0;
-  padding: var(--space-2xs) 0;
+  padding: var(--space-xs);
   list-style: none;
-  border: var(--rule-hair) solid var(--color-muted);
-  border-radius: var(--radius-control);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-panel);
   background: var(--color-paper);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .resultados__opcion {
@@ -646,6 +952,7 @@ select.entrada {
   justify-content: space-between;
   gap: var(--space-md);
   padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-control);
   font-size: var(--text-lg);
   cursor: pointer;
 }
@@ -655,10 +962,73 @@ select.entrada {
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
+/* Los atajos: chips con la tecla y qué hace, en una grilla. */
+.atajos-tarjeta {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-panel);
+}
+
+.atajos-tarjeta__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.atajos-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: var(--space-xs);
+  margin: 0;
+}
+
+.atajo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.atajo .tecla {
+  flex-shrink: 0;
+  padding: var(--space-3xs) var(--space-xs);
+  border-width: 1.5px;
+  border-color: var(--color-ink-2);
+  color: var(--color-ink);
+  font-weight: var(--peso-fuerte);
+}
+
+.atajo dd {
+  margin: 0;
+  min-width: 0;
+}
+
 /* Los renglones de la venta: letra grande, se leen del otro lado del mostrador. */
+.items {
+  overflow: hidden;
+  padding: var(--space-2xs) var(--space-sm);
+}
+
+.tabla--venta th {
+  border-bottom-color: var(--color-rule);
+  padding-block: var(--space-sm);
+}
+
 .tabla--venta td {
   padding-block: var(--space-sm);
   font-size: var(--text-lg);
+}
+
+.tabla--venta tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .tabla--venta td:last-child {
@@ -669,25 +1039,170 @@ select.entrada {
   cursor: pointer;
 }
 
-.items-vacio {
-  border-top: var(--rule-hair) solid var(--color-rule);
+/* La venta vacía: la ilustración del lector y el «listo para vender». */
+.listo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg) var(--space-xl);
+  padding: var(--space-xl) var(--space-md);
 }
 
-/* El total: un pozo teñido, sin borde. */
-.total-bloque {
+.listo__ilustracion {
+  width: min(100%, 22rem);
+  height: auto;
+}
+
+.listo__textos {
   display: grid;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
+  max-width: 20rem;
+}
+
+.listo__titulo {
+  font-size: var(--text-2xl);
+  font-weight: var(--peso-negro);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.listo__bajada {
+  font-size: var(--text-xl);
+  line-height: 1.3;
+  color: var(--color-ink-2);
+}
+
+.listo__trazo {
+  width: 7.5rem;
+  height: 0.75rem;
+  color: var(--color-accent);
+}
+
+.listo__ayuda {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.ilus-fondo {
+  fill: var(--color-paper-3);
+}
+
+.ilus-sombra {
+  fill: var(--color-rule);
+}
+
+.ilus-etiqueta {
+  fill: var(--color-paper);
+  stroke: var(--color-rule);
+  stroke-width: 2;
+}
+
+.ilus-barras {
+  fill: var(--color-ink);
+}
+
+.ilus-rayos {
+  fill: none;
+  stroke: var(--color-accent-vivo);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.ilus-lector {
+  fill: var(--color-ilus-lector);
+}
+
+.ilus-ventana {
+  fill: oklch(20% 0.01 160);
+}
+
+.ilus-brillo {
+  fill: none;
+  stroke: oklch(45% 0.012 160);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.ilus-luz {
+  fill: oklch(78% 0.18 148);
+}
+
+/* La venta actual: cabecera verde, el vuelto, el total y el botón de cobrar. */
+.venta-actual__guardada {
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid oklch(100% 0 0 / 0.18);
+  text-align: right;
+  color: var(--color-field-ink);
+}
+
+.venta-actual__cuerpo {
+  display: grid;
+  gap: var(--space-lg);
   padding: var(--space-lg);
-  border-radius: var(--radius-panel);
-  background: var(--color-paper-2);
+}
+
+.vuelto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.vuelto__marca {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-accent-vivo);
+  color: oklch(99% 0 0);
+}
+
+.vuelto__etiqueta {
+  font-size: var(--text-xl);
+  font-weight: var(--peso-fuerte);
+}
+
+.vuelto__monto {
+  margin-left: auto;
+  font-size: var(--text-3xl);
+  font-weight: var(--peso-fuerte);
+  white-space: nowrap;
+  color: var(--color-accent-vivo);
+}
+
+.total-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
 }
 
 .total-etiqueta {
-  color: var(--color-ink-2);
-  font-size: var(--text-lg);
+  display: grid;
+  font-size: var(--text-xl);
+  font-weight: var(--peso-fuerte);
+}
+
+.total-etiqueta .etiqueta-suave {
+  margin: 0;
+  font-weight: var(--peso-normal);
+}
+
+/* Las cifras grandes van en la sans, que se lee mejor de lejos; las tabulares no bailan al cambiar. */
+.total,
+.vuelto__monto,
+.cobro__falta dd {
+  font-family: var(--font-body);
+  letter-spacing: -0.02em;
 }
 
 .total {
+  margin-left: auto;
   font-size: var(--text-total);
   font-weight: var(--peso-fuerte);
   line-height: 1;
@@ -696,60 +1211,41 @@ select.entrada {
 }
 
 .boton--cobrar {
-  min-height: var(--alto-control-grande);
-  font-size: var(--text-lg);
+  min-height: 80px;
+  gap: var(--space-md);
+  border-radius: var(--radius-panel);
+  font-size: var(--text-xl);
 }
 
 .boton--primario .tecla {
   border-color: var(--color-accent-ink);
 }
 
-/* Lo que queda a la vista al guardar la venta: el vuelto, grande. */
-.venta-hecha {
-  display: grid;
-  gap: var(--space-2xs);
-  padding-bottom: var(--space-sm);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
+.boton--primario .tecla--suave {
+  border-color: transparent;
 }
 
-.venta-hecha__titulo {
-  color: var(--color-ink-2);
-}
-
-.venta-hecha__vuelto {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-sm);
-  font-size: var(--text-xl);
-  font-weight: var(--peso-fuerte);
-  color: var(--color-accent);
-}
-
-.venta-hecha__vuelto .monto {
-  font-size: var(--text-3xl);
-  white-space: nowrap;
-}
-
+/* Los accesos directos: una fila por producto, con su inicial, nombre, precio y tecla. */
 .accesos {
   display: grid;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
 }
 
-.accesos__grilla {
+.accesos__lista {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-xs);
+  gap: var(--space-2xs);
 }
 
 .acceso {
-  display: grid;
-  gap: var(--space-2xs);
-  min-height: var(--alto-control-grande);
-  padding: var(--space-xs) var(--space-sm);
-  border: var(--rule-hair) solid var(--color-muted);
-  border-radius: var(--radius-control);
-  background: var(--color-paper);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 64px;
+  padding: var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: transparent;
   text-align: left;
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out);
@@ -765,31 +1261,40 @@ select.entrada {
   transform: translateY(1px);
 }
 
+.acceso__inicial {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: var(--radius-panel);
+  background: var(--color-accent-wash);
+  color: var(--color-accent);
+  font-size: var(--text-xl);
+  font-weight: var(--peso-negro);
+}
+
+.acceso__textos {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
 .acceso__nombre {
   font-weight: var(--peso-fuerte);
   overflow-wrap: anywhere;
 }
 
-.acceso__pie {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-xs);
+.acceso__precio {
   font-size: var(--text-sm);
   color: var(--color-ink-2);
 }
 
-/* El cobro ocupa el lugar del total. */
-.cobro {
+/* El cobro ocupa el lugar de la venta actual, con la misma cabecera. */
+.cobro__cuerpo {
   display: grid;
   gap: var(--space-md);
   padding: var(--space-lg);
-  border-radius: var(--radius-panel);
-  background: var(--color-paper-2);
-}
-
-.cobro__titulo {
-  font-size: var(--text-xl);
 }
 
 .cobro__cifras {
@@ -830,9 +1335,9 @@ select.entrada {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: var(--alto-control);
+  min-height: var(--alto-control-grande);
   padding: 0 var(--space-sm);
-  border: var(--rule-hair) solid var(--color-muted);
+  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-control);
   background: var(--color-paper);
   cursor: pointer;
@@ -854,6 +1359,7 @@ select.entrada {
 .ultimas {
   display: grid;
   gap: var(--space-md);
+  padding: var(--space-lg);
 }
 
 .ultimas__cabecera {
@@ -871,6 +1377,48 @@ select.entrada {
   overflow-x: auto;
   border-radius: var(--radius-control);
   outline-offset: 4px;
+}
+
+/* Hasta 1280 (las PCs viejas son de 1024): la barra lateral se angosta, el ícono arriba y el nombre abajo. */
+@media (max-width: 80rem) and (min-width: 60.01rem) {
+  .caja {
+    --ancho-barra: 6.75rem;
+  }
+  .lateral-app {
+    padding-inline: var(--space-xs);
+  }
+  .marca {
+    font-size: var(--text-md);
+  }
+  .marca svg {
+    width: 32px;
+    height: 32px;
+  }
+  .pestana {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-height: 76px;
+    padding: var(--space-xs) var(--space-2xs);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+  .pestana__titulo {
+    flex: none;
+  }
+  .lateral-app__estado {
+    justify-items: center;
+    text-align: center;
+  }
+  .pendientes {
+    font-size: var(--text-xs);
+  }
+  .conexion {
+    justify-self: stretch;
+    justify-content: center;
+    padding-inline: var(--space-xs);
+    font-size: var(--text-xs);
+  }
 }
 
 @media (max-width: 60rem) {
@@ -893,12 +1441,13 @@ select.entrada {
 
 .panel-carga {
   position: sticky;
-  top: calc(var(--alto-control) + var(--space-lg) * 2);
+  top: var(--space-lg);
   display: grid;
   gap: var(--space-sm);
   padding: var(--space-lg);
-  border-radius: var(--radius-panel);
-  background: var(--color-paper-2);
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-paper);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .panel-carga__titulo {
@@ -948,6 +1497,10 @@ select.entrada {
   display: grid;
   gap: var(--space-md);
   min-width: 0;
+  padding: var(--space-lg);
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-paper);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .lista__cabecera {
@@ -1020,6 +1573,10 @@ select.entrada {
   display: grid;
   gap: var(--space-md);
   min-width: 0;
+  padding: var(--space-lg);
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-paper);
+  box-shadow: var(--sombra-tarjeta);
 }
 
 .turno__detalle .lateral__titulo:not(:first-child) {
@@ -1124,6 +1681,44 @@ select.entrada {
     position: static;
   }
   .pantalla {
+    padding: 0 var(--space-md) var(--space-md);
+  }
+  /* En pantallas angostas la barra lateral pasa arriba, en una fila. */
+  .caja {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lateral-app {
+    position: sticky;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-md);
+  }
+  .marca {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    font-size: var(--text-lg);
+  }
+  .marca svg {
+    width: 28px;
+    height: 28px;
+  }
+  .navegacion {
+    display: flex;
+  }
+  .pestana {
+    min-height: var(--alto-control);
+  }
+  .lateral-app__estado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0 0 0 auto;
+  }
+  .encabezado {
     padding: var(--space-md);
   }
 }

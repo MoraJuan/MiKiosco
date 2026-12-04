@@ -7,6 +7,7 @@ import { enfocarCampoDeVenta } from './foco'
 import { ListaDeItems } from './ListaDeItems'
 import { PanelDeCobro } from './PanelDeCobro'
 import { UltimasVentas } from './UltimasVentas'
+import { IconoCheck, IconoFlecha, IconoRayo, IconoRecibo, IconoTarjeta } from '../../Iconos'
 
 /**
  * La pantalla principal de la caja. Se usa sin mouse: el lector escanea en el campo, que siempre tiene el foco,
@@ -14,6 +15,7 @@ import { UltimasVentas } from './UltimasVentas'
  */
 export function Venta({ activa }: { activa: boolean }) {
   const cobrando = useVenta((s) => s.cobro !== null)
+  const hayItems = useVenta((s) => s.carrito.items.length > 0)
   const [verUltimas, setVerUltimas] = useState(false)
 
   // Al volver a la pantalla, o al abrir o cerrar el cobro, el foco va al campo que corresponde.
@@ -53,10 +55,10 @@ export function Venta({ activa }: { activa: boolean }) {
         ) : (
           <>
             <CampoDeEscaneo />
+            <Atajos resumidos={hayItems} />
             <ListaDeItems />
           </>
         )}
-        {verUltimas ? null : <Atajos />}
       </div>
       <aside className="venta__lateral" aria-label="Total y cobro">
         {cobrando ? (
@@ -78,70 +80,101 @@ function Total() {
   const ultima = useVenta((s) => s.ultima)
 
   return (
-    <div className="total-bloque">
-      {ultima ? (
-        <div className="venta-hecha" role="status">
-          <p className="venta-hecha__titulo">
-            Venta guardada: {formatearPesos(ultima.totalCentavos)}
-            {ultima.vueltoCentavos > 0 ? '' : ', sin vuelto.'}
+    <section className="tarjeta venta-actual" aria-labelledby="titulo-venta-actual">
+      <header className="tarjeta__cabecera-oscura">
+        <h2 id="titulo-venta-actual" className="tarjeta__titulo">
+          <IconoRecibo tamano={24} />
+          Venta actual
+        </h2>
+        {ultima ? (
+          <p className="venta-actual__guardada" role="status">
+            Venta guardada: <span className="monto">{formatearPesos(ultima.totalCentavos)}</span>
+            {ultima.vueltoCentavos > 0 ? '' : ', sin vuelto'}
           </p>
-          {ultima.vueltoCentavos > 0 ? (
-            <p className="venta-hecha__vuelto">
-              <span>Vuelto</span>
-              <span className="monto">{formatearPesos(ultima.vueltoCentavos)}</span>
-            </p>
-          ) : null}
+        ) : null}
+      </header>
+      <div className="venta-actual__cuerpo">
+        {ultima && ultima.vueltoCentavos > 0 ? (
+          <p className="vuelto">
+            <span className="vuelto__marca">
+              <IconoCheck tamano={22} />
+            </span>
+            <span className="vuelto__etiqueta">Vuelto</span>
+            <span className="vuelto__monto monto">{formatearPesos(ultima.vueltoCentavos)}</span>
+          </p>
+        ) : null}
+        <div className="total-fila">
+          <p className="total-etiqueta">
+            Total
+            {unidades > 0 ? (
+              <span className="etiqueta-suave">{unidades === 1 ? '1 unidad' : `${unidades} unidades`}</span>
+            ) : null}
+          </p>
+          <p className="total monto">{formatearPesos(total)}</p>
         </div>
-      ) : null}
-      <p className="total-etiqueta">
-        Total
-        {unidades > 0 ? <span className="etiqueta-suave">{unidades === 1 ? '1 unidad' : `${unidades} unidades`}</span> : null}
-      </p>
-      <p className="total monto">{formatearPesos(total)}</p>
-      <button
-        type="button"
-        className="boton boton--primario boton--cobrar"
-        aria-keyshortcuts="F12"
-        disabled={unidades === 0}
-        onClick={() => void empezarCobro()}
-      >
-        Cobrar <span className="tecla">F12</span>
-      </button>
-    </div>
+        <button
+          type="button"
+          className="boton boton--primario boton--cobrar"
+          aria-keyshortcuts="F12"
+          disabled={unidades === 0}
+          onClick={() => void empezarCobro()}
+        >
+          <IconoTarjeta tamano={30} />
+          Cobrar <span className="tecla tecla--suave">F12</span>
+        </button>
+      </div>
+    </section>
   )
 }
 
-function Atajos() {
+const ATAJOS: { tecla: string; texto: string }[] = [
+  { tecla: 'Enter', texto: 'Agregar; con el campo vacío, cobrar' },
+  { tecla: '3 *', texto: 'Antes del código: 3 unidades' },
+  { tecla: '↑ ↓', texto: 'Elegir renglón' },
+  { tecla: '+ −', texto: 'Una unidad más o menos' },
+  { tecla: 'Supr', texto: 'Quitar el renglón' },
+  { tecla: 'F12', texto: 'Cobrar' },
+  { tecla: 'F9', texto: 'Últimas ventas y anular' },
+  { tecla: 'Alt 1…9', texto: 'Acceso directo' },
+  { tecla: 'Esc', texto: 'Borrar lo tipeado' }
+]
+
+/** Con la venta vacía se ven todas; con renglones, una sola fila para dejarles lugar (se abren con «Ver todos»). */
+const ATAJOS_RESUMIDOS = 3
+
+function Atajos({ resumidos }: { resumidos: boolean }) {
+  const [abiertos, setAbiertos] = useState(false)
+  const todos = !resumidos || abiertos
+  const visibles = todos ? ATAJOS : ATAJOS.slice(0, ATAJOS_RESUMIDOS)
+
   return (
-    <dl className="atajos" aria-label="Teclas de la venta">
-      <div>
-        <dt className="tecla">Enter</dt>
-        <dd>agregar; con el campo vacío, cobrar</dd>
-      </div>
-      <div>
-        <dt className="tecla">3*</dt>
-        <dd>antes del código: 3 unidades; solo, cambia la cantidad elegida</dd>
-      </div>
-      <div>
-        <dt className="tecla">↑ ↓</dt>
-        <dd>elegir renglón</dd>
-      </div>
-      <div>
-        <dt className="tecla">+ −</dt>
-        <dd>una unidad más o menos</dd>
-      </div>
-      <div>
-        <dt className="tecla">Supr</dt>
-        <dd>quitar el renglón</dd>
-      </div>
-      <div>
-        <dt className="tecla">F12</dt>
-        <dd>cobrar</dd>
-      </div>
-      <div>
-        <dt className="tecla">F9</dt>
-        <dd>últimas ventas y anular</dd>
-      </div>
-    </dl>
+    <section className="tarjeta tarjeta--suave atajos-tarjeta" aria-labelledby="titulo-atajos">
+      <header className="atajos-tarjeta__cabecera">
+        <h2 id="titulo-atajos" className="tarjeta__titulo tarjeta__titulo--chico">
+          <IconoRayo tamano={20} className="icono-acento" />
+          Atajos de teclado
+        </h2>
+        {resumidos ? (
+          <button
+            type="button"
+            className="chip-boton"
+            tabIndex={-1}
+            aria-expanded={abiertos}
+            onClick={() => setAbiertos((a) => !a)}
+          >
+            {abiertos ? 'Ver menos' : 'Ver todos'}
+            <IconoFlecha tamano={16} className={abiertos ? 'girado' : undefined} />
+          </button>
+        ) : null}
+      </header>
+      <dl className="atajos-grilla" aria-label="Teclas de la venta">
+        {visibles.map((a) => (
+          <div key={a.tecla} className="atajo">
+            <dt className="tecla">{a.tecla}</dt>
+            <dd>{a.texto}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }

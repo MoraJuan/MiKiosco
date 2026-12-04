@@ -4,6 +4,7 @@ import type { Producto } from '../../datos/catalogo'
 import { db } from '../../datos/db'
 import { buscarPorNombre } from '../../datos/ventas'
 import { elegirRenglon, procesarLinea, quitarElegido, sumarAlElegido, useVenta } from '../../estado/venta'
+import { IconoCodigoDeBarras, IconoTeclado } from '../../Iconos'
 import { campos } from './foco'
 
 /** Cuántos resultados de búsqueda se muestran: más no se leen de un vistazo. */
@@ -87,31 +88,45 @@ export function CampoDeEscaneo() {
 
   return (
     <div className="escaneo">
-      <label className="campo__etiqueta" htmlFor="campo-venta">
+      <label className="visualmente-oculto" htmlFor="campo-venta">
         Código o nombre
       </label>
-      <input
-        ref={(el) => {
-          campos.escaneo = el
-        }}
-        id="campo-venta"
-        className="entrada entrada--grande escaneo__entrada"
-        type="text"
-        autoComplete="off"
-        spellCheck={false}
-        autoFocus
-        placeholder="Escaneá o escribí"
-        role="combobox"
-        aria-expanded={abiertos}
-        aria-controls="resultados-venta"
-        aria-activedescendant={abiertos && resultados[resultadoElegido] ? idResultado(resultados[resultadoElegido]) : undefined}
-        aria-describedby="aviso-venta"
-        aria-invalid={aviso?.tipo === 'error' ? true : undefined}
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        onKeyDown={alApretar}
-      />
-      <ul className="resultados" id="resultados-venta" role="listbox" aria-label="Productos encontrados" hidden={!abiertos}>
+      <div className="escaneo__caja">
+        <IconoCodigoDeBarras tamano={30} className="escaneo__icono" />
+        <input
+          ref={(el) => {
+            campos.escaneo = el
+          }}
+          id="campo-venta"
+          className="escaneo__entrada"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus
+          placeholder="Escaneá o escribí el nombre…"
+          role="combobox"
+          aria-expanded={abiertos}
+          aria-controls="resultados-venta"
+          aria-activedescendant={
+            abiertos && resultados[resultadoElegido] ? idResultado(resultados[resultadoElegido]) : undefined
+          }
+          aria-describedby="aviso-venta"
+          aria-invalid={aviso?.tipo === 'error' ? true : undefined}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={alApretar}
+        />
+        <span className="escaneo__teclado" aria-hidden="true">
+          <IconoTeclado tamano={24} />
+        </span>
+      </div>
+      <ul
+        className="resultados"
+        id="resultados-venta"
+        role="listbox"
+        aria-label="Productos encontrados"
+        hidden={!abiertos}
+      >
         {resultados.map((p, i) => (
           <li
             key={p.id}

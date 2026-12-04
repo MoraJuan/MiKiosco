@@ -74,7 +74,7 @@ export function UltimasVentas({ alCerrar }: { alCerrar: () => void }) {
   }
 
   return (
-    <section className="ultimas" aria-labelledby="titulo-ultimas">
+    <section className="tarjeta ultimas" aria-labelledby="titulo-ultimas">
       <div className="ultimas__cabecera">
         <h2 id="titulo-ultimas" className="ultimas__titulo">
           Últimas ventas
