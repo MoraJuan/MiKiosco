@@ -19,6 +19,7 @@ describe('leerFormulario', () => {
         margenPorcentaje: null,
         rubroId: null,
         proveedorId: null,
+        stockMinimo: null,
         accesoDirecto: false
       }
     })
@@ -55,6 +56,13 @@ describe('leerFormulario', () => {
     expect(sinNombre.ok === false && sinNombre.errores.nombre).toBe('Falta el nombre')
     const sinPrecio = leerFormulario({ ...formularioVacio, nombre: 'Coca' })
     expect(sinPrecio.ok === false && sinPrecio.errores.precio).toMatch(/precio/i)
+    const minimoRaro = leerFormulario({ ...formularioVacio, nombre: 'Coca', precio: '100', stockMinimo: '2,5' })
+    expect(minimoRaro.ok === false && minimoRaro.errores.stockMinimo).toMatch(/unidades/)
+  })
+
+  it('el stock mínimo va como número entero; vacío es sin mínimo', () => {
+    const r = leerFormulario({ ...formularioVacio, nombre: 'Coca', precio: '100', stockMinimo: ' 6 ' })
+    expect(r.ok && r.datos.stockMinimo).toBe(6)
   })
 })
 
@@ -80,6 +88,7 @@ describe('formularioDesdeProducto', () => {
         margenPorcentaje: 35,
         rubroId: null,
         proveedorId: 'p1',
+        stockMinimo: 4,
         accesoDirecto: false
       })
     ).toEqual({
@@ -91,6 +100,7 @@ describe('formularioDesdeProducto', () => {
       margen: '35',
       rubroId: '',
       proveedorId: 'p1',
+      stockMinimo: '4',
       accesoDirecto: false
     })
   })

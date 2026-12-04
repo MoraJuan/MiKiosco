@@ -43,6 +43,10 @@ export function crearBaseLocal(nombre = 'kiosco'): BaseLocal {
     turnos: '&id, abiertoEn, subida',
     movimientos: '&id, turnoId, fecha, subida'
   })
+  // Los productos ahora traen el stock: se olvida la última sincronización para bajar el catálogo entero.
+  db.version(5)
+    .stores({})
+    .upgrade((tx) => tx.table('meta').delete('catalogo.hasta'))
   return db
 }
 
