@@ -2,6 +2,7 @@ import { formatearPesos, NOMBRE_DEL_MEDIO } from '@kiosco/core'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { db } from '../../datos/db'
 import { anularVentaGuardada, ultimasVentas, type VentaReciente } from '../../datos/ventas'
+import { usePuede } from '../../estado/sesion'
 import { sincronizarYa } from '../../estado/sincronizacion'
 
 const CANTIDAD = 15
@@ -10,7 +11,7 @@ const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digi
 /**
  * Las últimas ventas de esta caja, para anular una. Flechas para elegir, Enter para pedir la anulación y
  * Enter otra vez para confirmarla; Esc vuelve. Anular registra la misma venta en negativo, nunca borra.
- * Todavía no hay usuarios (#3): cualquiera que esté en la caja puede anular, con confirmación.
+ * Solo anula quien tiene permiso (el dueño); el empleado ve la lista, sin la opción de anular.
  */
 export function UltimasVentas({ alCerrar }: { alCerrar: () => void }) {
   const [ventas, setVentas] = useState<VentaReciente[] | null>(null)
@@ -18,6 +19,7 @@ export function UltimasVentas({ alCerrar }: { alCerrar: () => void }) {
   const [confirmando, setConfirmando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'error' | 'hecho'; texto: string } | null>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const puedeAnular = usePuede('anularVentas')
 
   const leer = () => ultimasVentas(db, CANTIDAD).then(setVentas)
 
@@ -31,10 +33,10 @@ export function UltimasVentas({ alCerrar }: { alCerrar: () => void }) {
   }, [elegida])
 
   const venta = ventas?.[elegida]
-  const anulable = venta !== undefined && venta.anulaVentaId === null && !venta.anulada
+  const anulable = puedeAnular && venta !== undefined && venta.anulaVentaId === null && !venta.anulada
 
   const anular = async () => {
-    if (!venta) return
+    if (!venta || !puedeAnular) return
     const r = await anularVentaGuardada(db, venta.id)
     if (r.ok) sincronizarYa()
     setConfirmando(false)
@@ -167,11 +169,13 @@ export function UltimasVentas({ alCerrar }: { alCerrar: () => void }) {
         </p>
       ) : (
         <p className="lista__pie">
-          {venta && !anulable
-            ? venta.anulaVentaId
-              ? 'Esta es una anulación: no se puede anular.'
-              : 'Esta venta ya está anulada.'
-            : 'Flechas para elegir una venta, Enter para anularla.'}
+          {!puedeAnular
+            ? 'Flechas para recorrer las ventas. Las anula el dueño.'
+            : venta && !anulable
+              ? venta.anulaVentaId
+                ? 'Esta es una anulación: no se puede anular.'
+                : 'Esta venta ya está anulada.'
+              : 'Flechas para elegir una venta, Enter para anularla.'}
         </p>
       )}
     </section>

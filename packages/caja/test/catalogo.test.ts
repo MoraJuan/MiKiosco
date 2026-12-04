@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { sincronizarCatalogo, type Catalogo } from '../src/datos/catalogo'
+import { olvidarSincronizacionDelCatalogo, sincronizarCatalogo, type Catalogo } from '../src/datos/catalogo'
 import { crearBaseLocal, type BaseLocal } from '../src/datos/db'
 
 const producto = (id: string, nombre: string, codigos: string[], cambios: Partial<Catalogo['productos'][number]> = {}) => ({
@@ -43,6 +43,25 @@ describe('sincronizarCatalogo', () => {
     expect(pedidos).toEqual([undefined])
     expect((await db.productos.where('codigos').equals('780').first())?.nombre).toBe('Coca-Cola 500 ml')
     expect(await db.rubros.count()).toBe(1)
+  })
+
+  it('al cambiar quién atiende se vuelve a bajar entero, y los costos quedan como los manda la API para ese rol', async () => {
+    // Con el dueño: el producto llega con costo.
+    await sincronizarCatalogo(db, async () => ({
+      ...vacio,
+      productos: [producto('yerba', 'Yerba 1 kg', ['779'], { costoCentavos: 300000, margenPorcentaje: 40 })],
+      hasta: '2026-12-03T10:00:00.000Z'
+    }))
+
+    // Entra un empleado: se pide todo de nuevo y la API lo manda sin costos.
+    await olvidarSincronizacionDelCatalogo(db)
+    const pedidos: (string | undefined)[] = []
+    await sincronizarCatalogo(db, async (desde) => {
+      pedidos.push(desde)
+      return { ...vacio, productos: [producto('yerba', 'Yerba 1 kg', ['779'])], hasta: '2026-12-03T11:00:00.000Z' }
+    })
+    expect(pedidos).toEqual([undefined])
+    expect(await db.productos.get('yerba')).toMatchObject({ costoCentavos: null, margenPorcentaje: null })
   })
 
   it('después pide solo lo cambiado desde la última vez y lo pisa', async () => {

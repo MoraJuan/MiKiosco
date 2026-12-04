@@ -1,5 +1,6 @@
 import type { CambiosDeProveedor, CambiosDeRubro, ProductoNuevo, ProveedorNuevo, RubroNuevo } from '@kiosco/core'
 import { api, pedir } from '../api'
+import { puedeAhora } from '../estado/sesion'
 import { guardarEnCatalogoLocal, type Producto, type Proveedor, type Rubro } from './catalogo'
 import { db } from './db'
 
@@ -9,9 +10,15 @@ import { db } from './db'
  * Si no hay conexión lanza `ErrorDeApi` y no toca nada.
  */
 
+/**
+ * Da de alta o edita un producto. Si quien atiende no puede ver costos, el costo y el margen no viajan: así una
+ * edición del empleado no borra los que cargó el dueño.
+ */
 export async function guardarProducto(id: string | null, datos: ProductoNuevo): Promise<Producto> {
+  const { costoCentavos, margenPorcentaje, ...sinCostos } = datos
+  const json = puedeAhora('verCostos') ? { ...sinCostos, costoCentavos, margenPorcentaje } : sinCostos
   const producto = await pedir<Producto>(() =>
-    id ? api.api.productos[':id'].$patch({ param: { id }, json: datos }) : api.api.productos.$post({ json: datos })
+    id ? api.api.productos[':id'].$patch({ param: { id }, json }) : api.api.productos.$post({ json })
   )
   await guardarEnCatalogoLocal(db, { productos: [producto] })
   return producto

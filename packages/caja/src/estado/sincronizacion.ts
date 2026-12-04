@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { subirCaja, subirVentas } from '../api'
+import { ErrorDeApi, subirCaja, subirVentas } from '../api'
 import { db } from '../datos/db'
 import { subirPendientes } from '../datos/sincronizacion'
 import { subirCajaPendiente } from '../datos/turno'
@@ -22,7 +22,9 @@ async function pasada(): Promise<boolean> {
     const { rechazadas } = await subirPendientes(db, subirVentas)
     const deCaja = await subirCajaPendiente(db, subirCaja)
     useRechazos.setState({ rechazadas: [...rechazadas, ...deCaja] })
-  } catch {
+  } catch (error) {
+    // Se cerró la sesión de quien atendía: la API anda, y lo pendiente sube en la próxima pasada, sin sesión.
+    if (error instanceof ErrorDeApi && error.sesionCerrada) return false
     // Se cortó en el medio: lo confirmado ya quedó marcado, el resto sale en la próxima pasada.
     useConexion.setState({ conexion: 'sin api' })
     return false

@@ -1,24 +1,44 @@
+import { NOMBRE_DE_ROL } from '@kiosco/core'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, type ComponentType } from 'react'
 import { db } from './datos/db'
 import { contarPendientes } from './datos/sincronizacion'
 import { turnoAbierto } from './datos/turno'
 import { textoConexion, useConexion } from './estado/conexion'
-import { irA, PANTALLAS, pantallaDeTecla, usePantalla, type Pantalla } from './estado/navegacion'
+import { irA, pantallaDeTecla, pantallasDe, usePantalla, type Pantalla } from './estado/navegacion'
+import { salir, useSesion } from './estado/sesion'
 import { useRechazos } from './estado/sincronizacion'
 import { alternarTema, useTema } from './estado/tema'
-import { IconoBolsa, IconoCajaRegistradora, IconoCarrito, IconoLuna, IconoPaquete, IconoSol } from './Iconos'
+import {
+  IconoBolsa,
+  IconoCajaRegistradora,
+  IconoCarrito,
+  IconoLuna,
+  IconoPaquete,
+  IconoPersonas,
+  IconoSalir,
+  IconoSol
+} from './Iconos'
 import { Caja } from './pantallas/caja/Caja'
+import { Entrada } from './pantallas/entrada/Entrada'
 import { Productos } from './pantallas/productos/Productos'
+import { Usuarios } from './pantallas/usuarios/Usuarios'
 import { Venta } from './pantallas/venta/Venta'
 
 const ICONOS: Record<Pantalla, ComponentType<{ tamano?: number }>> = {
   venta: IconoCarrito,
   productos: IconoPaquete,
-  caja: IconoCajaRegistradora
+  caja: IconoCajaRegistradora,
+  usuarios: IconoPersonas
 }
 
+/** Sin nadie adentro, la caja pide entrar. La sincronización de fondo sigue igual (sube lo pendiente). */
 export function App() {
+  const sesion = useSesion((s) => s.sesion)
+  return sesion ? <CajaConSesion key={sesion.usuario.id} /> : <Entrada />
+}
+
+function CajaConSesion() {
   const conexion = useConexion((s) => s.conexion)
   const pantalla = usePantalla((s) => s.pantalla)
   const tema = useTema((s) => s.tema)
@@ -27,20 +47,22 @@ export function App() {
   const rechazadas = useRechazos((s) => s.rechazadas.length)
   // `false` mientras carga, para no mostrar el aviso de caja cerrada por un instante al arrancar.
   const cajaCerrada = useLiveQuery(async () => !(await turnoAbierto(db)), [], false)
+  const usuario = useSesion((s) => s.sesion!.usuario)
+  const pantallas = pantallasDe(usuario.rol)
 
   // F1, F2…: cambian de pantalla desde cualquier lado, aunque el foco esté en un campo.
   useEffect(() => {
     const alApretar = (e: KeyboardEvent) => {
-      const destino = pantallaDeTecla(e.key)
+      const destino = pantallaDeTecla(e.key, usuario.rol)
       if (!destino || e.altKey || e.ctrlKey || e.metaKey) return
       e.preventDefault()
       irA(destino)
     }
     window.addEventListener('keydown', alApretar)
     return () => window.removeEventListener('keydown', alApretar)
-  }, [])
+  }, [usuario.rol])
 
-  const actual = PANTALLAS.find((p) => p.id === pantalla) ?? PANTALLAS[0]
+  const actual = pantallas.find((p) => p.id === pantalla) ?? pantallas[0]!
   const IconoActual = ICONOS[actual.id]
 
   return (
@@ -51,14 +73,14 @@ export function App() {
           <span>Kiosco</span>
         </div>
         <nav className="navegacion" aria-label="Pantallas">
-          {PANTALLAS.map((p) => {
+          {pantallas.map((p) => {
             const IconoP = ICONOS[p.id]
             return (
               <button
                 key={p.id}
                 type="button"
                 className="pestana"
-                aria-current={pantalla === p.id ? 'page' : undefined}
+                aria-current={actual.id === p.id ? 'page' : undefined}
                 aria-keyshortcuts={p.tecla}
                 onClick={() => irA(p.id)}
               >
@@ -70,7 +92,15 @@ export function App() {
           })}
         </nav>
         <div className="lateral-app__estado">
-          {cajaCerrada && pantalla !== 'caja' ? (
+          <div className="quien">
+            <span className="quien__nombre">{usuario.nombre}</span>
+            <span className="quien__rol">{NOMBRE_DE_ROL[usuario.rol]}</span>
+            <button type="button" className="quien__salir" onClick={salir}>
+              <IconoSalir tamano={18} />
+              Salir
+            </button>
+          </div>
+          {cajaCerrada && actual.id !== 'caja' ? (
             <span className="pendientes pendientes--trabada" role="status">
               Caja sin abrir: F3
             </span>
@@ -111,15 +141,20 @@ export function App() {
           </button>
         </header>
         {/* Las pantallas quedan montadas: cambiar con F1, F2 o F3 no pierde lo que se estaba tipeando. */}
-        <main className="pantalla" hidden={pantalla !== 'venta'}>
-          <Venta activa={pantalla === 'venta'} />
+        <main className="pantalla" hidden={actual.id !== 'venta'}>
+          <Venta activa={actual.id === 'venta'} />
         </main>
-        <main className="pantalla" hidden={pantalla !== 'productos'}>
-          <Productos activa={pantalla === 'productos'} />
+        <main className="pantalla" hidden={actual.id !== 'productos'}>
+          <Productos activa={actual.id === 'productos'} />
         </main>
-        <main className="pantalla" hidden={pantalla !== 'caja'}>
-          <Caja activa={pantalla === 'caja'} />
+        <main className="pantalla" hidden={actual.id !== 'caja'}>
+          <Caja activa={actual.id === 'caja'} />
         </main>
+        {actual.id === 'usuarios' ? (
+          <main className="pantalla">
+            <Usuarios activa />
+          </main>
+        ) : null}
       </div>
     </div>
   )

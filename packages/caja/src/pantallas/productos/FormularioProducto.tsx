@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import { ErrorDeApi } from '../../api'
 import { cambiarActivoDeProducto, guardarProducto } from '../../datos/cargas'
 import { db } from '../../datos/db'
+import { usePuede } from '../../estado/sesion'
 import {
   cambiarCampo,
   cambiarCampos,
@@ -27,6 +28,8 @@ export function FormularioProducto() {
   const [aviso, setAviso] = useState<Aviso>(null)
   const [precioEsCalculado, setPrecioEsCalculado] = useState(false)
   const [otroCodigo, setOtroCodigo] = useState('')
+  // El empleado no ve costos ni márgenes: los campos ni aparecen.
+  const verCostos = usePuede('verCostos')
   const campos = {
     codigo: useRef<HTMLInputElement>(null),
     nombre: useRef<HTMLInputElement>(null),
@@ -217,38 +220,40 @@ export function FormularioProducto() {
       </Campo>
 
       <div className="panel-carga__opcional">
-        <div className="fila-de-campos">
-          <Campo etiqueta="Costo (opcional)" error={errorEn('costo')}>
-            {(props) => (
-              <input
-                {...props}
-                ref={campos.costo}
-                className="entrada entrada--monto"
-                name="costo"
-                inputMode="decimal"
-                autoComplete="off"
-                value={valores.costo}
-                onChange={(e) => recalcular({ costo: e.target.value })}
-                onKeyDown={pasarCon(() => campos.margen.current?.focus())}
-              />
-            )}
-          </Campo>
-          <Campo etiqueta="Margen % (opcional)" error={errorEn('margen')}>
-            {(props) => (
-              <input
-                {...props}
-                ref={campos.margen}
-                className="entrada entrada--monto"
-                name="margen"
-                inputMode="decimal"
-                autoComplete="off"
-                value={valores.margen}
-                onChange={(e) => recalcular({ margen: e.target.value })}
-                onKeyDown={pasarCon(() => campos.precio.current?.focus())}
-              />
-            )}
-          </Campo>
-        </div>
+        {verCostos ? (
+          <div className="fila-de-campos">
+            <Campo etiqueta="Costo (opcional)" error={errorEn('costo')}>
+              {(props) => (
+                <input
+                  {...props}
+                  ref={campos.costo}
+                  className="entrada entrada--monto"
+                  name="costo"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={valores.costo}
+                  onChange={(e) => recalcular({ costo: e.target.value })}
+                  onKeyDown={pasarCon(() => campos.margen.current?.focus())}
+                />
+              )}
+            </Campo>
+            <Campo etiqueta="Margen % (opcional)" error={errorEn('margen')}>
+              {(props) => (
+                <input
+                  {...props}
+                  ref={campos.margen}
+                  className="entrada entrada--monto"
+                  name="margen"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={valores.margen}
+                  onChange={(e) => recalcular({ margen: e.target.value })}
+                  onKeyDown={pasarCon(() => campos.precio.current?.focus())}
+                />
+              )}
+            </Campo>
+          </div>
+        ) : null}
 
         <div className="fila-de-campos">
           <Campo etiqueta="Rubro" error={errorEn('rubroId')}>

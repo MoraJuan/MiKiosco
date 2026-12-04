@@ -1731,3 +1731,81 @@ select.entrada {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Sesión: quién atiende y la pantalla para entrar ---------- */
+
+.quien {
+  display: grid;
+  gap: var(--space-3xs);
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-2xs);
+  border-bottom: var(--rule-hair) solid oklch(100% 0 0 / 0.12);
+}
+
+.quien__nombre {
+  font-weight: var(--peso-fuerte);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.quien__rol {
+  font-size: var(--text-sm);
+  color: var(--color-field-muted);
+}
+
+.quien__salir {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  justify-self: start;
+  margin-top: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-field-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .quien__salir:hover {
+    background: var(--color-field-3);
+    color: var(--color-field-ink);
+  }
+}
+
+.entrada-a-caja {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-lg);
+  background: radial-gradient(120% 60% at 0% 100%, var(--color-field-2), transparent 70%), var(--color-field);
+}
+
+.entrada-a-caja__tarjeta {
+  display: grid;
+  gap: var(--space-md);
+  width: min(100%, var(--ancho-formulario));
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
+  border-radius: var(--radius-tarjeta);
+  background: var(--color-paper);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.entrada-a-caja__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-accent);
+  font-weight: var(--peso-negro);
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+}
+
+.entrada-a-caja .boton--primario {
+  min-height: var(--alto-control-grande);
+  font-size: var(--text-md);
+}
