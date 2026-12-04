@@ -134,6 +134,13 @@ export const IconoPersonas = (p: Props) => (
   </Icono>
 )
 
+export const IconoEtiqueta = (p: Props) => (
+  <Icono {...p}>
+    <path d="M3 12.6V4a1 1 0 0 1 1-1h8.6a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.6 8.6a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7z" />
+    <circle cx="8" cy="8" r="1.5" />
+  </Icono>
+)
+
 export const IconoSalir = (p: Props) => (
   <Icono {...p}>
     <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />

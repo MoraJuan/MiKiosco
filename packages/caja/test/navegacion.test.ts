@@ -16,6 +16,11 @@ describe('pantallaDeTecla', () => {
     expect(pantallasDe('empleado').map((p) => p.id)).toEqual(['venta', 'productos', 'caja'])
   })
 
+  it('F5 lleva a actualizar precios solo al dueño', () => {
+    expect(pantallaDeTecla('F5', 'dueno')).toBe('precios')
+    expect(pantallaDeTecla('F5', 'empleado')).toBeNull()
+  })
+
   it('otras teclas no navegan', () => {
     expect(pantallaDeTecla('Enter', 'dueno')).toBeNull()
     expect(pantallaDeTecla('F12', 'dueno')).toBeNull()
