@@ -1809,3 +1809,65 @@ select.entrada {
   min-height: var(--alto-control-grande);
   font-size: var(--text-md);
 }
+
+/* ---------- Precios (F5): aumento por porcentaje, lista de proveedor e historial ---------- */
+
+.precios {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.precios__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-sm);
+}
+
+.precios__opciones .campo {
+  flex: 1 1 12rem;
+  max-width: 22rem;
+}
+
+.precios__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.precios__resumen > .boton--primario,
+.precios__resumen > .acciones {
+  margin-left: auto;
+}
+
+.precios__bloque {
+  display: grid;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.precios__bloque summary {
+  cursor: pointer;
+  font-weight: var(--peso-fuerte);
+}
+
+/* Las primeras filas de la planilla: puede tener muchas columnas, se corre de costado. */
+.precios__muestra {
+  overflow-x: auto;
+}
+
+.precios__muestra td {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.precios__problemas {
+  margin: 0;
+  padding-left: var(--space-md);
+  color: var(--color-ink-2);
+}

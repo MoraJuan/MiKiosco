@@ -16,6 +16,14 @@ export const PANTALLAS = [
     encabezado: 'Usuarios',
     bajada: 'Quién puede entrar en la caja',
     permiso: 'administrarUsuarios'
+  },
+  {
+    id: 'precios',
+    tecla: 'F5',
+    titulo: 'Precios',
+    encabezado: 'Actualizar precios',
+    bajada: 'Aumentos por porcentaje y listas de proveedores',
+    permiso: 'actualizarPrecios'
   }
 ] as const satisfies readonly { id: string; tecla: string; titulo: string; encabezado: string; bajada: string; permiso?: Permiso }[]
 

@@ -13,6 +13,7 @@ import {
   IconoBolsa,
   IconoCajaRegistradora,
   IconoCarrito,
+  IconoEtiqueta,
   IconoLuna,
   IconoPaquete,
   IconoPersonas,
@@ -21,6 +22,7 @@ import {
 } from './Iconos'
 import { Caja } from './pantallas/caja/Caja'
 import { Entrada } from './pantallas/entrada/Entrada'
+import { Precios } from './pantallas/precios/Precios'
 import { Productos } from './pantallas/productos/Productos'
 import { Usuarios } from './pantallas/usuarios/Usuarios'
 import { Venta } from './pantallas/venta/Venta'
@@ -29,7 +31,8 @@ const ICONOS: Record<Pantalla, ComponentType<{ tamano?: number }>> = {
   venta: IconoCarrito,
   productos: IconoPaquete,
   caja: IconoCajaRegistradora,
-  usuarios: IconoPersonas
+  usuarios: IconoPersonas,
+  precios: IconoEtiqueta
 }
 
 /** Sin nadie adentro, la caja pide entrar. La sincronización de fondo sigue igual (sube lo pendiente). */
@@ -153,6 +156,11 @@ function CajaConSesion() {
         {actual.id === 'usuarios' ? (
           <main className="pantalla">
             <Usuarios activa />
+          </main>
+        ) : null}
+        {actual.id === 'precios' ? (
+          <main className="pantalla">
+            <Precios activa />
           </main>
         ) : null}
       </div>

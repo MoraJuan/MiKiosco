@@ -3,13 +3,13 @@ import { cambiosDeUsuarioSchema, credencialesSchema, puede, usuarioNuevoSchema }
 
 describe('puede', () => {
   it('el dueño puede todo', () => {
-    for (const permiso of ['verCostos', 'anularVentas', 'retirarEfectivo', 'administrarUsuarios', 'verReportes'] as const) {
+    for (const permiso of ['verCostos', 'anularVentas', 'retirarEfectivo', 'administrarUsuarios', 'verReportes', 'actualizarPrecios'] as const) {
       expect(puede('dueno', permiso)).toBe(true)
     }
   })
 
-  it('el empleado no ve costos, no anula, no retira efectivo, no administra usuarios ni ve reportes', () => {
-    for (const permiso of ['verCostos', 'anularVentas', 'retirarEfectivo', 'administrarUsuarios', 'verReportes'] as const) {
+  it('el empleado no ve costos, no anula, no retira efectivo, no administra usuarios, no ve reportes ni actualiza precios', () => {
+    for (const permiso of ['verCostos', 'anularVentas', 'retirarEfectivo', 'administrarUsuarios', 'verReportes', 'actualizarPrecios'] as const) {
       expect(puede('empleado', permiso)).toBe(false)
     }
   })
