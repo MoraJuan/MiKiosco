@@ -24,6 +24,13 @@ export const PANTALLAS = [
     encabezado: 'Actualizar precios',
     bajada: 'Aumentos por porcentaje y listas de proveedores',
     permiso: 'actualizarPrecios'
+  },
+  {
+    id: 'mercaderia',
+    tecla: 'F6',
+    titulo: 'Mercadería',
+    encabezado: 'Mercadería',
+    bajada: 'Faltantes, ingresos y conteo de stock'
   }
 ] as const satisfies readonly { id: string; tecla: string; titulo: string; encabezado: string; bajada: string; permiso?: Permiso }[]
 

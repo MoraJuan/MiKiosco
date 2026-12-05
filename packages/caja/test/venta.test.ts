@@ -15,6 +15,8 @@ const producto = (id: string, nombre: string, codigo: string, precioCentavos: nu
   costoCentavos: null,
   margenPorcentaje: null,
   precioCentavos,
+  stock: null,
+  stockMinimo: null,
   accesoDirecto: false,
   activo: true,
   actualizadoEn: '2026-12-03T10:00:00.000Z'

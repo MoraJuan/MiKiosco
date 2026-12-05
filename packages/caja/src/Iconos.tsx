@@ -148,3 +148,13 @@ export const IconoSalir = (p: Props) => (
     <path d="M5 12h11" />
   </Icono>
 )
+
+/** Un camión de reparto: la mercadería que llega. */
+export const IconoCamion = (p: Props) => (
+  <Icono {...p}>
+    <path d="M2 6h11v10H2z" />
+    <path d="M13 9h4l3 3.5V16h-7" />
+    <circle cx="6" cy="17.5" r="1.8" />
+    <circle cx="16.5" cy="17.5" r="1.8" />
+  </Icono>
+)

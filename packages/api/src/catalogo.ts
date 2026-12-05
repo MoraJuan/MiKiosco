@@ -48,6 +48,8 @@ const columnasDeProducto = {
   costoCentavos: productos.costoCentavos,
   margenPorcentaje: productos.margenPorcentaje,
   precioCentavos: productos.precioCentavos,
+  stock: productos.stock,
+  stockMinimo: productos.stockMinimo,
   accesoDirecto: productos.accesoDirecto,
   activo: productos.activo,
   actualizadoEn: productos.actualizadoEn

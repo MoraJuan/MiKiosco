@@ -48,6 +48,13 @@ const camposDeProducto = {
   costoCentavos: centavos('El costo').nullable(),
   margenPorcentaje: margen.nullable(),
   precioCentavos: centavos('El precio'),
+  /** Con esta cantidad o menos, el producto aparece en faltantes. Null: falta recién cuando se acaba. */
+  stockMinimo: z
+    .number({ error: 'El stock mínimo tiene que ser un número' })
+    .int('El stock mínimo tiene que ser un número entero')
+    .min(0, 'El stock mínimo no puede ser negativo')
+    .max(1_000_000, 'El stock mínimo es demasiado grande')
+    .nullable(),
   /** Se muestra como botón en la venta: para lo que no tiene código (pan, cigarrillos sueltos). */
   accesoDirecto: z.boolean()
 }
@@ -62,6 +69,7 @@ export const productoNuevoSchema = z
     costoCentavos: camposDeProducto.costoCentavos.default(null),
     margenPorcentaje: camposDeProducto.margenPorcentaje.default(null),
     precioCentavos: camposDeProducto.precioCentavos.optional(),
+    stockMinimo: camposDeProducto.stockMinimo.default(null),
     accesoDirecto: camposDeProducto.accesoDirecto.default(false)
   })
   .refine((p) => p.precioCentavos !== undefined || (p.costoCentavos !== null && p.margenPorcentaje !== null), {

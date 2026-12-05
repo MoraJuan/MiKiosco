@@ -20,6 +20,8 @@ export interface FormularioProducto {
   /** Vacío es sin rubro. */
   rubroId: string
   proveedorId: string
+  /** Vacío es sin mínimo. */
+  stockMinimo: string
   accesoDirecto: boolean
 }
 
@@ -34,6 +36,7 @@ export const formularioVacio: FormularioProducto = {
   margen: '',
   rubroId: '',
   proveedorId: '',
+  stockMinimo: '',
   accesoDirecto: false
 }
 
@@ -75,6 +78,8 @@ export function leerFormulario(f: FormularioProducto): LecturaDelFormulario {
   const costoCentavos = montoOpcional('costo', 'Escribí el costo en pesos, por ejemplo 900 o 914,50')
   const margen = textoAMargen(f.margen)
   if (margen === null) errores.margen = 'Escribí el margen en porcentaje, por ejemplo 35'
+  const minimo = f.stockMinimo.trim()
+  if (minimo !== '' && !/^\d+$/.test(minimo)) errores.stockMinimo = 'Escribí cuántas unidades, por ejemplo 6'
   if (Object.keys(errores).length > 0) return { ok: false, errores }
 
   const resultado = productoNuevoSchema.safeParse({
@@ -85,6 +90,7 @@ export function leerFormulario(f: FormularioProducto): LecturaDelFormulario {
     margenPorcentaje: margen ?? null,
     rubroId: f.rubroId || null,
     proveedorId: f.proveedorId || null,
+    stockMinimo: minimo === '' ? null : Number(minimo),
     accesoDirecto: f.accesoDirecto
   })
   if (!resultado.success) {
@@ -113,6 +119,7 @@ function campoDelProblema(clave: PropertyKey | undefined): CampoDelFormulario {
     case 'nombre':
     case 'rubroId':
     case 'proveedorId':
+    case 'stockMinimo':
     case 'accesoDirecto':
       return clave
     default:
@@ -129,6 +136,7 @@ export interface ProductoEditable {
   margenPorcentaje: number | null
   rubroId: string | null
   proveedorId: string | null
+  stockMinimo: number | null
   accesoDirecto: boolean
 }
 
@@ -143,6 +151,7 @@ export function formularioDesdeProducto(p: ProductoEditable): FormularioProducto
     margen: p.margenPorcentaje === null ? '' : margenATexto(p.margenPorcentaje),
     rubroId: p.rubroId ?? '',
     proveedorId: p.proveedorId ?? '',
+    stockMinimo: p.stockMinimo === null ? '' : String(p.stockMinimo),
     accesoDirecto: p.accesoDirecto
   }
 }

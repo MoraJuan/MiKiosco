@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { exigir, type CajaAutenticada, type VariablesDeCaja } from './cajas'
 import { itemsDeVenta, pagosDeVenta, productos, ventas } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
+import { recalcularStock } from './stock'
 import { validar } from './validar'
 
 /*
@@ -141,6 +142,12 @@ async function guardarLote(db: BaseDeDatos, caja: CajaAutenticada, lote: Venta[]
     )
     if (items.length > 0) await tx.insert(itemsDeVenta).values(items)
     if (pagos.length > 0) await tx.insert(pagosDeVenta).values(pagos)
+    // Lo vendido baja el stock (y una anulación lo devuelve) en la misma transacción en que entra la venta.
+    await recalcularStock(
+      tx,
+      comercioId,
+      items.flatMap((i) => (i.productoId ? [i.productoId] : []))
+    )
 
     for (const venta of nuevas) {
       if (!insertadas.has(venta.id)) rechazadas.push({ id: venta.id, motivo: 'La venta anulada ya tiene otra anulación' })

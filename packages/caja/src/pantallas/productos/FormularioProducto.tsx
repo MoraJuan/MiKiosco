@@ -294,6 +294,24 @@ export function FormularioProducto() {
           </Campo>
         </div>
 
+        <Campo
+          etiqueta="Stock mínimo (opcional)"
+          error={errorEn('stockMinimo')}
+          ayuda="Con esta cantidad o menos aparece en faltantes (F6). El stock se carga en Mercadería."
+        >
+          {(props) => (
+            <input
+              {...props}
+              className="entrada entrada--monto entrada--corta"
+              name="stock-minimo"
+              inputMode="numeric"
+              autoComplete="off"
+              value={valores.stockMinimo}
+              onChange={(e) => cambiarCampo('stockMinimo', e.target.value)}
+            />
+          )}
+        </Campo>
+
         <Campo etiqueta="Otros códigos (opcional)" ayuda="Escaneá otro código del mismo producto y apretá Enter.">
           {(props) => (
             <input

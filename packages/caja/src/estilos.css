@@ -1871,3 +1871,75 @@ select.entrada {
   padding-left: var(--space-md);
   color: var(--color-ink-2);
 }
+
+/* ---------- Mercadería (F6): faltantes y carga de ingresos y conteos ---------- */
+
+.stock {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.stock__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.stock__opciones > .campo {
+  flex: 0 1 16rem;
+}
+
+.stock__escaneo {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.stock__resumen {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.selector-de-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.selector-de-tipo legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.stock__opciones-de-busqueda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.stock__pie > .boton--texto {
+  margin-left: auto;
+}
+
+.stock__agotado {
+  color: var(--color-error);
+  font-weight: var(--peso-fuerte);
+}
+
+.entrada--corta {
+  width: 7rem;
+}
