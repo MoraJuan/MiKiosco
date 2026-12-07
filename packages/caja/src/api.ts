@@ -1,6 +1,7 @@
 import type { AppType } from '@kiosco/api/app'
 import { hc } from 'hono/client'
 import type { Catalogo } from './datos/catalogo'
+import type { CambiosDeCuentas, RespuestaDeSubidaDeCuentas, SubirCuentas } from './datos/cuentas'
 import type { RespuestaDeSubida, SubirVentas } from './datos/sincronizacion'
 import type { RespuestaDeSubidaDeCaja, SubirCaja } from './datos/turno'
 
@@ -102,3 +103,16 @@ export const subirCaja: SubirCaja = ({ turnos, movimientos }) =>
 /** `GET /api/catalogo`, para `sincronizarCatalogo`. */
 export const pedirCatalogo = (desde: string | undefined) =>
   pedir<Catalogo>(() => api.api.catalogo.$get({ query: desde ? { desde } : {} }))
+
+/** `POST /api/cuentas`, para `subirCuentasPendientes`. */
+export const subirCuentas: SubirCuentas = ({ clientes, pagos }) =>
+  pedir<RespuestaDeSubidaDeCuentas>(() =>
+    api.api.cuentas.$post({
+      // Los pagos de `core` dicen `medio` como medio de arqueo o null; los que suben son siempre pagos, con medio.
+      json: { clientes, pagos: pagos.map((p) => ({ ...p, ventaId: null, medio: p.medio ?? 'efectivo' })) }
+    })
+  )
+
+/** `GET /api/cuentas`, para `sincronizarCuentas`. */
+export const pedirCuentas = (desde: string | undefined) =>
+  pedir<CambiosDeCuentas>(() => api.api.cuentas.$get({ query: desde ? { desde } : {} }))

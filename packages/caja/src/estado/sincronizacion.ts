@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { ErrorDeApi, subirCaja, subirVentas } from '../api'
+import { ErrorDeApi, pedirCuentas, subirCaja, subirCuentas, subirVentas } from '../api'
+import { sincronizarCuentas, subirCuentasPendientes } from '../datos/cuentas'
 import { db } from '../datos/db'
 import { subirPendientes } from '../datos/sincronizacion'
 import { subirCajaPendiente } from '../datos/turno'
@@ -8,8 +9,9 @@ import { crearCiclo } from './ciclo'
 import { useConexion, verificarConexion } from './conexion'
 
 /*
- * La sincronización de fondo de la caja: en cada pasada mira si llega a la API, sube las ventas pendientes, sube
- * los turnos y movimientos de caja pendientes y baja lo que cambió en el catálogo. Nadie la espera: vender solo
+ * La sincronización de fondo de la caja: en cada pasada mira si llega a la API, sube los clientes y pagos de
+ * cuenta corriente (antes que las ventas, que pueden fiarle a un cliente nuevo), las ventas pendientes y los turnos
+ * y movimientos de caja, y baja lo que cambió en el catálogo y en las cuentas. Nadie la espera: vender solo
  * escribe en la base local y le avisa (`sincronizarYa`).
  */
 
@@ -19,9 +21,10 @@ export const useRechazos = create<{ rechazadas: { id: string; motivo: string }[]
 async function pasada(): Promise<boolean> {
   if ((await verificarConexion()) !== 'conectada') return false
   try {
+    const deCuentas = await subirCuentasPendientes(db, subirCuentas)
     const { rechazadas } = await subirPendientes(db, subirVentas)
     const deCaja = await subirCajaPendiente(db, subirCaja)
-    useRechazos.setState({ rechazadas: [...rechazadas, ...deCaja] })
+    useRechazos.setState({ rechazadas: [...rechazadas, ...deCaja, ...deCuentas] })
   } catch (error) {
     // Se cerró la sesión de quien atendía: la API anda, y lo pendiente sube en la próxima pasada, sin sesión.
     if (error instanceof ErrorDeApi && error.sesionCerrada) return false
@@ -30,6 +33,8 @@ async function pasada(): Promise<boolean> {
     return false
   }
   await actualizarCatalogo()
+  // Si falla, se vuelve a pedir en la próxima pasada; la caja sigue con los saldos que ya tiene.
+  await sincronizarCuentas(db, pedirCuentas).catch(() => {})
   return true
 }
 

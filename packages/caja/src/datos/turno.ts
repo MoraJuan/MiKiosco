@@ -57,19 +57,20 @@ export async function registrarMovimiento(
   })
 }
 
-/** Ventas y movimientos del turno, leídos de la base local. Las ventas, por índice de fecha desde la apertura. */
+/** Ventas, movimientos y pagos de cuentas del turno, leídos de la base local. Las ventas, por índice de fecha desde la apertura. */
 async function datosDelTurno(db: BaseLocal, turno: Turno) {
   const ventas = await db.ventas.where('fecha').aboveOrEqual(turno.abiertoEn).toArray()
   const movimientos = await db.movimientos.where('turnoId').equals(turno.id).sortBy('fecha')
-  return { ventas: ventasDelTurno(turno, ventas), movimientos }
+  const pagosDeCuenta = await db.cuentas.where('turnoId').equals(turno.id).toArray()
+  return { ventas: ventasDelTurno(turno, ventas), movimientos, pagosDeCuenta }
 }
 
 /** El arqueo del turno abierto con lo contado hasta ahora, para mostrarlo mientras se cuenta. */
 export async function arqueoEnCurso(db: BaseLocal, contado: Conteo): Promise<Arqueo | undefined> {
   const turno = await turnoAbierto(db)
   if (!turno) return undefined
-  const { ventas, movimientos } = await datosDelTurno(db, turno)
-  return calcularArqueo(turno, ventas, movimientos, contado)
+  const { ventas, movimientos, pagosDeCuenta } = await datosDelTurno(db, turno)
+  return calcularArqueo(turno, ventas, movimientos, contado, pagosDeCuenta)
 }
 
 /** Los movimientos del turno abierto, del más viejo al más nuevo. */
@@ -80,12 +81,12 @@ export async function movimientosDelTurnoAbierto(db: BaseLocal): Promise<Movimie
 
 /** Cierra el turno abierto con lo contado. El arqueo se calcula acá, en la misma transacción que lo guarda. */
 export async function cerrarCaja(db: BaseLocal, contado: Conteo, opciones: Pick<OpcionesDeTurno, 'ahora'> = {}): Promise<Resultado<{ turno: Turno }>> {
-  return db.transaction('rw', [db.turnos, db.movimientos, db.ventas], async () => {
+  return db.transaction('rw', [db.turnos, db.movimientos, db.ventas, db.cuentas], async () => {
     const turno = await turnoAbierto(db)
     if (!turno) return { ok: false, error: 'La caja no está abierta.' }
-    const { ventas, movimientos } = await datosDelTurno(db, turno)
+    const { ventas, movimientos, pagosDeCuenta } = await datosDelTurno(db, turno)
     const { subida: _, ...abierto } = turno
-    const r = cerrarTurno(abierto, calcularArqueo(abierto, ventas, movimientos, contado), opciones)
+    const r = cerrarTurno(abierto, calcularArqueo(abierto, ventas, movimientos, contado, pagosDeCuenta), opciones)
     if (r.ok) await db.turnos.put({ ...r.turno, subida: 'pendiente' })
     return r
   })
