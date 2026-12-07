@@ -1,9 +1,9 @@
-import { loteDeVentasSchema, type Venta } from '@kiosco/core'
+import { loteDeVentasSchema, movimientosDeVenta, type Venta } from '@kiosco/core'
 import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
 import { Hono, type MiddlewareHandler } from 'hono'
 import { z } from 'zod'
 import { exigir, type CajaAutenticada, type VariablesDeCaja } from './cajas'
-import { itemsDeVenta, pagosDeVenta, productos, ventas } from './db/esquema'
+import { clientes, itemsDeVenta, movimientosDeCuentaCorriente, pagosDeVenta, productos, ventas } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { recalcularStock } from './stock'
 import { validar } from './validar'
@@ -42,8 +42,10 @@ export function rutasDeVentas(db: BaseDeDatos, cajaAutenticada: Middleware) {
 /**
  * Guarda un lote en una transacción, con el comercio y la caja del token (nunca los del cuerpo).
  * Una venta que ya estaba en este comercio cuenta como guardada. Se rechaza, sin frenar al resto del lote,
- * la que tiene el id de una venta de otro comercio, nombra un producto que no es del comercio o anula una
- * venta que no está en la nube (la original sube antes, así que en el próximo intento entra).
+ * la que tiene el id de una venta de otro comercio, nombra un producto que no es del comercio, anula una
+ * venta que no está en la nube (la original sube antes, así que en el próximo intento entra) o le fía a un
+ * cliente que todavía no está en la nube (la caja sube los clientes antes que las ventas).
+ * Una venta fiada anota la deuda en la cuenta del cliente, en la misma transacción.
  */
 async function guardarLote(db: BaseDeDatos, caja: CajaAutenticada, lote: Venta[]): Promise<ResultadoDeSubida> {
   const { comercioId, cajaId } = caja
@@ -80,6 +82,18 @@ async function guardarLote(db: BaseDeDatos, caja: CajaAutenticada, lote: Venta[]
           ).map((v) => v.id)
     )
 
+    const clienteIds = [...new Set(lote.map((v) => v.clienteId).filter((id) => id !== null))]
+    const clientesDelComercio = new Set(
+      clienteIds.length === 0
+        ? []
+        : (
+            await tx
+              .select({ id: clientes.id })
+              .from(clientes)
+              .where(and(eq(clientes.comercioId, comercioId), inArray(clientes.id, clienteIds)))
+          ).map((c) => c.id)
+    )
+
     const rechazadas: ResultadoDeSubida['rechazadas'] = []
     const nuevas: Venta[] = []
     for (const venta of lote) {
@@ -90,7 +104,9 @@ async function guardarLote(db: BaseDeDatos, caja: CajaAutenticada, lote: Venta[]
           ? 'La venta nombra un producto que no es de este comercio'
           : venta.anulaVentaId !== null && !anulablesEnLaNube.has(venta.anulaVentaId)
             ? 'La venta que anula todavía no está en la nube'
-            : null
+            : venta.clienteId !== null && !clientesDelComercio.has(venta.clienteId)
+              ? 'El cliente de la venta todavía no está en la nube'
+              : null
       if (motivo) {
         rechazadas.push({ id: venta.id, motivo })
         continue
@@ -116,7 +132,8 @@ async function guardarLote(db: BaseDeDatos, caja: CajaAutenticada, lote: Venta[]
                   fecha: new Date(v.fecha),
                   totalCentavos: v.totalCentavos,
                   vueltoCentavos: v.vueltoCentavos,
-                  anulaVentaId: v.anulaVentaId
+                  anulaVentaId: v.anulaVentaId,
+                  clienteId: v.clienteId
                 }))
               )
               .onConflictDoNothing()
@@ -142,6 +159,13 @@ async function guardarLote(db: BaseDeDatos, caja: CajaAutenticada, lote: Venta[]
     )
     if (items.length > 0) await tx.insert(itemsDeVenta).values(items)
     if (pagos.length > 0) await tx.insert(pagosDeVenta).values(pagos)
+    // Lo fiado queda como deuda en la cuenta del cliente (o la baja, si es una anulación).
+    const deudas = entraron.flatMap((v) => movimientosDeVenta(v))
+    if (deudas.length > 0) {
+      await tx
+        .insert(movimientosDeCuentaCorriente)
+        .values(deudas.map((m) => ({ ...m, comercioId, cajaId, fecha: new Date(m.fecha) })))
+    }
     // Lo vendido baja el stock (y una anulación lo devuelve) en la misma transacción en que entra la venta.
     await recalcularStock(
       tx,
@@ -168,7 +192,8 @@ async function leerVentas(db: BaseDeDatos, comercioId: string, desde: Date, hast
       fecha: ventas.fecha,
       totalCentavos: ventas.totalCentavos,
       vueltoCentavos: ventas.vueltoCentavos,
-      anulaVentaId: ventas.anulaVentaId
+      anulaVentaId: ventas.anulaVentaId,
+      clienteId: ventas.clienteId
     })
     .from(ventas)
     .where(and(eq(ventas.comercioId, comercioId), gte(ventas.fecha, desde), lt(ventas.fecha, hasta)))
@@ -218,6 +243,7 @@ async function leerVentas(db: BaseDeDatos, comercioId: string, desde: Date, hast
     totalCentavos: v.totalCentavos,
     vueltoCentavos: v.vueltoCentavos,
     anulaVentaId: v.anulaVentaId,
+    clienteId: v.clienteId,
     items: itemsPorVenta.get(v.id) ?? [],
     pagos: pagosPorVenta.get(v.id) ?? []
   }))

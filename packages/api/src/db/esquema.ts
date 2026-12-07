@@ -308,6 +308,11 @@ export const movimientosDeCaja = pgTable(
   ]
 )
 
+/**
+ * Los clientes de la cuenta corriente. Nacen en la caja (sin red también), con el UUID v7 de la caja como clave.
+ * `editado_en` es cuándo se editó en la caja: si dos cajas editan al mismo cliente, queda la edición más nueva.
+ * `actualizado_en` es cuándo cambió en la nube, para que las cajas bajen solo lo que cambió.
+ */
 export const clientes = pgTable(
   'clientes',
   {
@@ -318,9 +323,11 @@ export const clientes = pgTable(
     /** Hasta cuánto puede deber; null es sin límite. */
     limiteCentavos: centavos('limite_centavos'),
     activo: boolean('activo').notNull().default(true),
-    creadoEn: creadoEn()
+    editadoEn: momento('editado_en').notNull().defaultNow(),
+    creadoEn: creadoEn(),
+    actualizadoEn: actualizadoEn()
   },
-  (t) => [index('clientes_comercio_idx').on(t.comercioId)]
+  (t) => [index('clientes_comercio_idx').on(t.comercioId), index('clientes_comercio_actualizado_idx').on(t.comercioId, t.actualizadoEn)]
 )
 
 /** Ventas: solo se agregan. `total_centavos` es negativo en una anulación. */
@@ -395,8 +402,9 @@ export const pagosDeVenta = pgTable(
 )
 
 /**
- * La cuenta corriente de un cliente: positivo suma deuda (una venta fiada), negativo la baja (un pago).
- * El saldo es la suma. Solo se agregan.
+ * La cuenta corriente de un cliente: positivo suma deuda (una venta fiada), negativo la baja (un pago o la
+ * anulación de una venta fiada). El saldo es la suma. Solo se agregan. Las deudas las anota la API al guardar la
+ * venta, con el id del pago `cuenta_corriente`; los pagos llegan de la caja con su UUID v7.
  */
 export const movimientosDeCuentaCorriente = pgTable(
   'movimientos_de_cuenta_corriente',
@@ -408,12 +416,19 @@ export const movimientosDeCuentaCorriente = pgTable(
       .references(() => clientes.id),
     ventaId: uuid('venta_id').references(() => ventas.id),
     montoCentavos: centavos('monto_centavos').notNull(),
+    /** Con qué se pagó; null en lo que viene de una venta. */
+    medio: text('medio').$type<MedioDePago>(),
+    /** El turno en el que entró la plata de un pago (para el arqueo). Sin clave foránea: el turno puede subir después. */
+    turnoId: uuid('turno_id'),
+    /** La caja que lo registró. */
+    cajaId: uuid('caja_id').references(() => cajas.id),
     nota: text('nota'),
     fecha: momento('fecha').notNull(),
     recibidoEn: creadoEn()
   },
   (t) => [
     index('movimientos_cc_comercio_idx').on(t.comercioId),
-    index('movimientos_cc_cliente_idx').on(t.clienteId)
+    index('movimientos_cc_cliente_idx').on(t.clienteId),
+    index('movimientos_cc_comercio_recibido_idx').on(t.comercioId, t.recibidoEn)
   ]
 )

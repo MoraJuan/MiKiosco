@@ -1,5 +1,6 @@
 import { anularVenta, buscarProductos, normalizarTexto, type OpcionesDeVenta, type ResultadoDeVenta, type Venta } from '@kiosco/core'
 import type { Producto } from './catalogo'
+import { anotarVentaEnCuenta } from './cuentas'
 import type { BaseLocal } from './db'
 
 /** Si la venta ya llegó a la nube. La subida es aparte (#7): vender nunca la espera. */
@@ -48,9 +49,15 @@ export async function buscarPorNombre(db: BaseLocal, consulta: string, limite: n
   return buscarProductos(candidatos, texto).slice(0, limite)
 }
 
-/** Guarda una venta cerrada, pendiente de subir. Es lo único que pasa al cobrar: no hay red de por medio. */
+/**
+ * Guarda una venta cerrada, pendiente de subir. Es lo único que pasa al cobrar: no hay red de por medio. Si es
+ * fiada, en la misma transacción anota la deuda en la cuenta del cliente.
+ */
 export async function guardarVenta(db: BaseLocal, venta: Venta): Promise<void> {
-  await db.ventas.add({ ...venta, subida: 'pendiente' })
+  await db.transaction('rw', [db.ventas, db.cuentas], async () => {
+    await db.ventas.add({ ...venta, subida: 'pendiente' })
+    await anotarVentaEnCuenta(db, venta)
+  })
 }
 
 /** Las últimas `cantidad` ventas de esta caja, de la más nueva a la más vieja, con las anulaciones incluidas. */
@@ -73,14 +80,15 @@ export async function anularVentaGuardada(
   ventaId: string,
   opciones: OpcionesDeVenta = {}
 ): Promise<ResultadoDeVenta> {
-  return db.transaction('rw', db.ventas, async () => {
+  return db.transaction('rw', [db.ventas, db.cuentas], async () => {
     const venta = await db.ventas.get(ventaId)
     if (!venta) return { ok: false, error: 'No se encontró la venta.' }
     if ((await db.ventas.where('anulaVentaId').equals(ventaId).count()) > 0) {
       return { ok: false, error: 'Esa venta ya está anulada.' }
     }
     const { subida: _, ...original } = venta
-    const r = anularVenta(original, opciones)
+    // Las ventas guardadas antes de la cuenta corriente no tienen cliente.
+    const r = anularVenta({ ...original, clienteId: original.clienteId ?? null }, opciones)
     if (r.ok) await guardarVenta(db, r.venta)
     return r
   })

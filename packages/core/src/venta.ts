@@ -35,6 +35,8 @@ export interface Venta {
   readonly vueltoCentavos: Centavos
   /** Si esta venta anula otra, cuál. */
   readonly anulaVentaId: string | null
+  /** A quién se le fió. Obligatorio si algún pago es `cuenta_corriente`; si no, null. */
+  readonly clienteId: string | null
   readonly items: readonly ItemDeVenta[]
   readonly pagos: readonly PagoDeVenta[]
 }
@@ -47,17 +49,25 @@ export interface OpcionesDeVenta {
   azar?: FuenteDeAzar
 }
 
+/** Para cerrar una venta: a quién se le fía, si se paga con cuenta corriente. */
+export interface DatosDeCierre extends OpcionesDeVenta {
+  clienteId?: string | null
+}
+
 /**
  * Cierra la venta: congela los ítems con su precio, deja en los pagos lo que entró a la caja con cada medio
  * (el efectivo sin el vuelto) y le pone id y fecha. Falla si el carrito está vacío, si los pagos no cubren el
  * total o si el cobro es de otro total (el carrito cambió mientras se cobraba).
  */
-export function cerrarVenta(carrito: Carrito, cobro: Cobro, opciones: OpcionesDeVenta = {}): ResultadoDeVenta {
+export function cerrarVenta(carrito: Carrito, cobro: Cobro, opciones: DatosDeCierre = {}): ResultadoDeVenta {
   if (carrito.items.length === 0) return { ok: false, error: 'No hay productos en la venta.' }
   const total = totalDelCarrito(carrito)
   if (cobro.totalCentavos !== total) return { ok: false, error: 'El total cambió: volvé a cobrar.' }
   const { completo, faltaCentavos, vueltoCentavos } = estadoDelCobro(cobro)
   if (!completo) return { ok: false, error: `Falta cobrar ${formatearPesos(faltaCentavos)}.` }
+  const fiada = cobro.pagos.some((p) => p.medio === 'cuenta_corriente')
+  const clienteId = opciones.clienteId ?? null
+  if (fiada && clienteId === null) return { ok: false, error: 'Para fiar, elegí a qué cliente.' }
 
   const ahora = opciones.ahora ?? Date.now()
   const nuevoId = () => uuidV7(ahora, opciones.azar)
@@ -69,6 +79,7 @@ export function cerrarVenta(carrito: Carrito, cobro: Cobro, opciones: OpcionesDe
       totalCentavos: total,
       vueltoCentavos,
       anulaVentaId: null,
+      clienteId: fiada ? clienteId : null,
       items: carrito.items.map((i) => ({
         id: nuevoId(),
         productoId: i.productoId,
@@ -103,6 +114,7 @@ export function anularVenta(venta: Venta, opciones: OpcionesDeVenta = {}): Resul
       totalCentavos: -venta.totalCentavos,
       vueltoCentavos: 0,
       anulaVentaId: venta.id,
+      clienteId: venta.clienteId,
       items: venta.items.map((i) => ({
         ...i,
         id: nuevoId(),
@@ -140,6 +152,8 @@ export const ventaSchema = z
     totalCentavos: centavosEnteros,
     vueltoCentavos: centavosEnteros.min(0, 'El vuelto no puede ser negativo'),
     anulaVentaId: idDeCaja.nullable(),
+    // Las ventas guardadas en la caja antes de la cuenta corriente no lo traen.
+    clienteId: idDeCaja.nullable().default(null),
     items: z
       .array(
         z.object({
@@ -161,6 +175,10 @@ export const ventaSchema = z
   .refine((v) => suma(v.pagos.map((p) => p.montoCentavos)) === v.totalCentavos, {
     message: 'Los pagos no suman el total de la venta',
     path: ['pagos']
+  })
+  .refine((v) => v.clienteId !== null || !v.pagos.some((p) => p.medio === 'cuenta_corriente'), {
+    message: 'Una venta fiada tiene que decir a qué cliente',
+    path: ['clienteId']
   })
 
 /** Cuántas ventas entran como mucho en una subida. */

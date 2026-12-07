@@ -158,3 +158,12 @@ export const IconoCamion = (p: Props) => (
     <circle cx="16.5" cy="17.5" r="1.8" />
   </Icono>
 )
+
+export const IconoCuaderno = (p: Props) => (
+  <Icono {...p}>
+    <path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z" />
+    <path d="M6 3v18" />
+    <path d="M3.5 7H6M3.5 12H6M3.5 17H6" />
+    <path d="M10 8h5M10 12h5" />
+  </Icono>
+)

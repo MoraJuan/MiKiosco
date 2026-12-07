@@ -31,6 +31,13 @@ export const PANTALLAS = [
     titulo: 'Mercadería',
     encabezado: 'Mercadería',
     bajada: 'Faltantes, ingresos y conteo de stock'
+  },
+  {
+    id: 'clientes',
+    tecla: 'F7',
+    titulo: 'Clientes',
+    encabezado: 'Clientes',
+    bajada: 'Cuenta corriente: quién debe, cuánto y desde cuándo'
   }
 ] as const satisfies readonly { id: string; tecla: string; titulo: string; encabezado: string; bajada: string; permiso?: Permiso }[]
 

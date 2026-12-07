@@ -13,7 +13,7 @@ describe('pantallaDeTecla', () => {
   it('F4 lleva a los usuarios solo al dueño; el empleado ni la ve', () => {
     expect(pantallaDeTecla('F4', 'dueno')).toBe('usuarios')
     expect(pantallaDeTecla('F4', 'empleado')).toBeNull()
-    expect(pantallasDe('empleado').map((p) => p.id)).toEqual(['venta', 'productos', 'caja', 'mercaderia'])
+    expect(pantallasDe('empleado').map((p) => p.id)).toEqual(['venta', 'productos', 'caja', 'mercaderia', 'clientes'])
   })
 
   it('F5 lleva a actualizar precios solo al dueño', () => {
@@ -24,6 +24,11 @@ describe('pantallaDeTecla', () => {
   it('F6 lleva a mercadería a cualquiera', () => {
     expect(pantallaDeTecla('F6', 'dueno')).toBe('mercaderia')
     expect(pantallaDeTecla('F6', 'empleado')).toBe('mercaderia')
+  })
+
+  it('F7 lleva a los clientes a cualquiera', () => {
+    expect(pantallaDeTecla('F7', 'dueno')).toBe('clientes')
+    expect(pantallaDeTecla('F7', 'empleado')).toBe('clientes')
   })
 
   it('otras teclas no navegan', () => {
