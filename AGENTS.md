@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Instrucciones para agentes que trabajan en Kiosco. Qué es la app, cómo correrla y cómo está organizado el código está en [README.md](README.md).
+Instrucciones para agentes que trabajan en Kiosco. Qué es la app está en [README.md](README.md); cómo correrla, en [docs/DESARROLLO.md](docs/DESARROLLO.md), y cómo está organizado el código, en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Dónde vive cada cosa
 
 - **Los Issues de GitHub son el backlog.** Cada bug, funcionalidad, idea o tarea es un issue. Planes, specs, decisiones y discusiones van en el issue y sus comentarios, no en archivos del repo.
 - **El tablero de GitHub Project** muestra el estado de cada issue: `Todo` → `In Progress` → `Done`.
-- **El repo guarda código y docs que describen cómo están las cosas hoy** (README, este archivo). No guarda planes, pedidos de funcionalidades ni listas de pendientes.
+- **El repo guarda código y docs que describen cómo están las cosas hoy** (README, `docs/`, este archivo). No guarda planes, pedidos de funcionalidades ni listas de pendientes.
 
 Repo: `MoraJuan/kiosco`. Tablero: "Kiosco", número `1`, owner `MoraJuan` (https://github.com/users/MoraJuan/projects/1). Su id de proyecto (para `item-edit`) es `PVT_kwHOBGJn-M4BucDI`.
 
