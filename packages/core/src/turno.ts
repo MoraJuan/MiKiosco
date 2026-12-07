@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Centavos } from './centavos'
 import type { MedioDePago } from './cobro'
+import type { MovimientoDeCuenta } from './cuentaCorriente'
 import { uuidV7, type FuenteDeAzar } from './uuid'
 import type { Venta } from './venta'
 
@@ -9,7 +10,8 @@ import type { Venta } from './venta'
  * que no son ventas (cambio, pago a un proveedor, retiro) y se cierra contando lo que hay con cada medio de pago.
  * El arqueo compara lo contado con lo esperado: el efectivo inicial, más lo cobrado con cada medio en las ventas
  * del turno, más los ingresos y menos los egresos. Las ventas del turno son las de esta caja entre la apertura y
- * el cierre. Todo nace en la caja, con UUID v7, y se sube igual que las ventas.
+ * el cierre. También entra lo que los clientes pagan de su cuenta corriente en el turno, con el medio que usaron.
+ * Todo nace en la caja, con UUID v7, y se sube igual que las ventas.
  */
 
 /** Los medios que se cuentan al cerrar. El fiado no: no es plata que haya en la caja. */
@@ -110,11 +112,15 @@ export function ventasDelTurno<V extends Pick<Venta, 'fecha'>>(turno: Turno, ven
   })
 }
 
-/** Lo que tendría que haber con cada medio, según las ventas y los movimientos del turno. */
+/** Lo que importa de un pago de cuenta corriente para el arqueo. */
+export type PagoDeCuentaEnCaja = Pick<MovimientoDeCuenta, 'turnoId' | 'medio' | 'montoCentavos'>
+
+/** Lo que tendría que haber con cada medio, según las ventas, los movimientos y los pagos de cuentas del turno. */
 export function esperadoPorMedio(
   turno: Turno,
   ventas: readonly Pick<Venta, 'fecha' | 'pagos'>[],
-  movimientos: readonly MovimientoDeCaja[]
+  movimientos: readonly MovimientoDeCaja[],
+  pagosDeCuenta: readonly PagoDeCuentaEnCaja[] = []
 ): Record<MedioDeArqueo, Centavos> {
   const esperado = Object.fromEntries(MEDIOS_DE_ARQUEO.map((m) => [m, 0])) as Record<MedioDeArqueo, Centavos>
   esperado.efectivo = turno.efectivoInicialCentavos
@@ -128,6 +134,10 @@ export function esperadoPorMedio(
     if (m.turnoId !== turno.id) continue
     esperado.efectivo += m.tipo === 'ingreso' ? m.montoCentavos : -m.montoCentavos
   }
+  for (const p of pagosDeCuenta) {
+    // Un pago baja la deuda (va en negativo) y entra a la caja con su medio.
+    if (p.turnoId === turno.id && p.medio !== null) esperado[p.medio] -= p.montoCentavos
+  }
   return esperado
 }
 
@@ -136,9 +146,10 @@ export function calcularArqueo(
   turno: Turno,
   ventas: readonly Pick<Venta, 'fecha' | 'pagos'>[],
   movimientos: readonly MovimientoDeCaja[],
-  contado: Partial<Record<MedioDeArqueo, Centavos>>
+  contado: Partial<Record<MedioDeArqueo, Centavos>>,
+  pagosDeCuenta: readonly PagoDeCuentaEnCaja[] = []
 ): Arqueo {
-  const esperado = esperadoPorMedio(turno, ventas, movimientos)
+  const esperado = esperadoPorMedio(turno, ventas, movimientos, pagosDeCuenta)
   const renglones = MEDIOS_DE_ARQUEO.map((medio) => {
     const contadoCentavos = contado[medio] ?? 0
     return Object.freeze({

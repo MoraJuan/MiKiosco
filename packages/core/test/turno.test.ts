@@ -24,7 +24,7 @@ function venta(minuto: number, total: number, pagos: [MedioDePago, number][]): V
     cobro = r.cobro
   }
   const carrito = agregarAlCarrito(carritoVacio, { id: 'varios', nombre: 'Varios', precioCentavos: total }, 1)
-  const r = cerrarVenta(carrito, cobro, { ahora: HORA(10, minuto) })
+  const r = cerrarVenta(carrito, cobro, { ahora: HORA(10, minuto), clienteId: '01900000-0000-7000-8000-0000000c1e17' })
   if (!r.ok) throw new Error(r.error)
   return r.venta
 }
