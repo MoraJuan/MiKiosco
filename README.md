@@ -33,7 +33,7 @@ npm run db:generate -w @kiosco/api   # genera una migración nueva después de c
 
 La semilla deja dos usuarios para entrar en la caja: `dueno` / `dueno123` (ve todo) y `empleado` / `empleado123`.
 
-La API aplica las migraciones pendientes al arrancar. PGlite en disco admite un solo proceso a la vez: con la API levantada sin `DATABASE_URL`, `db:migrate` y `db:seed` no pueden abrir la base.
+La API aplica las migraciones pendientes al arrancar. PGlite en disco admite un solo proceso a la vez: dos procesos sobre `.datos/pglite` se pisan y pierden datos o rompen la base. Por eso quien la abre deja su pid en `.datos/pglite.lock`, y cualquier otro proceso (una segunda API, `db:migrate`, `db:seed`) falla con un mensaje que dice qué pid la tiene. En Windows, Ctrl+C a veces deja un `node` suelto con la base abierta: cerralo con `taskkill /pid <pid> /f`. Un candado de un proceso que ya no existe se descarta solo.
 
 `npm run build` genera la caja lista para instalar como PWA en `packages/caja/dist` (con su `manifest.webmanifest` y su service worker). El service worker solo existe en el build, no en `npm run dev`: precachea la caja entera, fuentes incluidas, y sin red cualquier navegación abre `index.html` desde ahí, así la caja instalada abre sin internet.
 

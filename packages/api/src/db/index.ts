@@ -6,6 +6,7 @@ import { migrate as migrarPglite } from 'drizzle-orm/pglite/migrator'
 import { drizzle as drizzlePostgres } from 'drizzle-orm/postgres-js'
 import { migrate as migrarPostgres } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
+import { tomarCandado } from './candado'
 import * as esquema from './esquema'
 import type { BaseDeDatos } from './tipos'
 
@@ -42,15 +43,24 @@ export async function abrirBase(ubicacion: UbicacionBase): Promise<Base> {
   }
 
   let cliente: PGlite
+  let soltarCandado = () => {}
   if ('directorio' in ubicacion) {
     mkdirSync(ubicacion.directorio, { recursive: true })
+    // Antes de abrir: un segundo proceso sobre el mismo directorio rompe la base (ver candado.ts).
+    soltarCandado = tomarCandado(ubicacion.directorio)
     cliente = new PGlite(ubicacion.directorio)
   } else {
     cliente = new PGlite()
   }
-  const db = drizzlePglite(cliente, { schema: esquema })
-  await migrarPglite(db, { migrationsFolder: carpetaMigraciones })
-  return { db, cerrar: unaVez(() => cliente.close()) }
+  const cerrar = unaVez(() => cliente.close().finally(soltarCandado))
+  try {
+    const db = drizzlePglite(cliente, { schema: esquema })
+    await migrarPglite(db, { migrationsFolder: carpetaMigraciones })
+    return { db, cerrar }
+  } catch (error) {
+    await cerrar().catch(() => {})
+    throw error
+  }
 }
 
 function unaVez(cerrar: () => Promise<void>): () => Promise<void> {
