@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { autenticarCaja } from './cajas'
 import { rutasDelCatalogo } from './catalogo'
+import { rutasDeCuentas } from './cuentas'
 import { comercios } from './db/esquema'
 import type { BaseDeDatos } from './db/tipos'
 import { rutasDePrecios } from './precios'
@@ -43,6 +44,7 @@ export function crearApp({ db }: Dependencias) {
     .route('/', rutasDeVentas(db, cajaAutenticada))
     .route('/', rutasDeStock(db, cajaAutenticada))
     .route('/', rutasDeTurnos(db, cajaAutenticada))
+    .route('/', rutasDeCuentas(db, cajaAutenticada))
 }
 
 async function estadoDeLaBase(db: BaseDeDatos): Promise<EstadoBase> {
