@@ -1,16 +1,18 @@
 import { estadoDelCobro, formatearPesos, NOMBRE_DEL_MEDIO, textoACentavos, type MedioDePago } from '@kiosco/core'
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { avisar, cancelarCobro, elegirMedio, pagar, sacarUltimoPago, useVenta } from '../../estado/venta'
+import { avisar, cambiarCliente, cancelarCobro, elegirMedio, pagar, sacarUltimoPago, useVenta } from '../../estado/venta'
 import { IconoTarjeta } from '../../Iconos'
+import { ElegirCliente } from './ElegirCliente'
 import { campos } from './foco'
 
-/** Los medios que se cobran desde la caja, con su tecla. La cuenta corriente llega con los clientes. */
+/** Los medios que se cobran desde la caja, con su tecla. Fiado anota la deuda en la cuenta del cliente. */
 export const MEDIOS: { medio: MedioDePago; tecla: string; titulo: string }[] = [
   { medio: 'efectivo', tecla: 'E', titulo: 'Efectivo' },
   { medio: 'debito', tecla: 'D', titulo: 'Débito' },
   { medio: 'credito', tecla: 'C', titulo: 'Crédito' },
   { medio: 'qr', tecla: 'Q', titulo: 'QR' },
-  { medio: 'transferencia', tecla: 'T', titulo: 'Transferencia' }
+  { medio: 'transferencia', tecla: 'T', titulo: 'Transferencia' },
+  { medio: 'cuenta_corriente', tecla: 'F', titulo: 'Fiado' }
 ]
 
 /**
@@ -23,11 +25,14 @@ export function PanelDeCobro() {
   const medio = useVenta((s) => s.medio)
   const guardando = useVenta((s) => s.guardando)
   const aviso = useVenta((s) => s.aviso)
+  const cliente = useVenta((s) => s.cliente)
+  const eligiendoCliente = useVenta((s) => s.eligiendoCliente)
   const [monto, setMonto] = useState('')
 
+  // Al abrir el cobro y al volver de elegir el cliente, el foco va al monto.
   useEffect(() => {
-    campos.monto?.focus()
-  }, [])
+    if (!eligiendoCliente) campos.monto?.focus()
+  }, [eligiendoCliente])
 
   if (!cobro) return null
   const estado = estadoDelCobro(cobro)
@@ -90,6 +95,16 @@ export function PanelDeCobro() {
               <dd className="monto">{formatearPesos(p.montoCentavos)}</dd>
             </div>
           ))}
+          {cliente && (
+            <div className="cobro__cliente">
+              <dt>Fiado a</dt>
+              <dd>
+                <button type="button" className="boton boton--texto" tabIndex={-1} title="Cambiar el cliente" onClick={() => cambiarCliente()}>
+                  {cliente.nombre}
+                </button>
+              </dd>
+            </div>
+          )}
           <div className="cobro__falta">
             <dt>Falta</dt>
             <dd className="monto">{formatearPesos(estado.faltaCentavos)}</dd>
@@ -117,44 +132,48 @@ export function PanelDeCobro() {
           ))}
         </div>
 
-        <div className="campo">
-          <label className="campo__etiqueta" htmlFor="monto-cobro">
-            {medio === 'efectivo' ? 'Recibido en efectivo' : `Monto con ${titulo.toLowerCase()}`}
-          </label>
-          <input
-            ref={(el) => {
-              campos.monto = el
-            }}
-            id="monto-cobro"
-            className="entrada entrada--grande entrada--monto"
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={formatearPesos(estado.faltaCentavos)}
-            aria-describedby="ayuda-cobro"
-            aria-invalid={aviso?.tipo === 'error' ? true : undefined}
-            disabled={guardando}
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
-            onKeyDown={alApretar}
-          />
-          <p
-            id="ayuda-cobro"
-            className={`campo__ayuda${aviso?.tipo === 'error' ? ' campo__ayuda--error' : ''}`}
-            role="status"
-          >
-            {aviso?.tipo === 'error'
-              ? aviso.texto
-              : guardando
-                ? 'Guardando la venta…'
-                : 'Enter sin monto: paga justo lo que falta.'}
-          </p>
-        </div>
+        {eligiendoCliente ? (
+          <ElegirCliente />
+        ) : (
+          <div className="campo">
+            <label className="campo__etiqueta" htmlFor="monto-cobro">
+              {medio === 'efectivo' ? 'Recibido en efectivo' : medio === 'cuenta_corriente' ? `Monto fiado a ${cliente?.nombre ?? ''}` : `Monto con ${titulo.toLowerCase()}`}
+            </label>
+            <input
+              ref={(el) => {
+                campos.monto = el
+              }}
+              id="monto-cobro"
+              className="entrada entrada--grande entrada--monto"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={formatearPesos(estado.faltaCentavos)}
+              aria-describedby="ayuda-cobro"
+              aria-invalid={aviso?.tipo === 'error' ? true : undefined}
+              disabled={guardando}
+              value={monto}
+              onChange={(e) => setMonto(e.target.value)}
+              onKeyDown={alApretar}
+            />
+            <p
+              id="ayuda-cobro"
+              className={`campo__ayuda${aviso?.tipo === 'error' ? ' campo__ayuda--error' : ''}`}
+              role="status"
+            >
+              {aviso?.tipo === 'error'
+                ? aviso.texto
+                : guardando
+                  ? 'Guardando la venta…'
+                  : 'Enter sin monto: paga justo lo que falta.'}
+            </p>
+          </div>
+        )}
 
         <dl className="atajos atajos--columna" aria-label="Teclas del cobro">
           <div>
-            <dt className="tecla">E D C Q T</dt>
-            <dd>medio de pago</dd>
+            <dt className="tecla">E D C Q T F</dt>
+            <dd>medio de pago (F: fiado)</dd>
           </div>
           <div>
             <dt className="tecla">Enter</dt>

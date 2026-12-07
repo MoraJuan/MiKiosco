@@ -1325,6 +1325,18 @@ select.entrada {
   font-size: var(--text-3xl);
 }
 
+/* El buscador de clientes del cobro: la lista va debajo del campo, dentro de la tarjeta. */
+.resultados--en-linea {
+  position: static;
+  margin-top: var(--space-2xs);
+  box-shadow: none;
+}
+.cobro__cliente dd .boton {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
 .medios {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1942,4 +1954,36 @@ select.entrada {
 
 .entrada--corta {
   width: 7rem;
+}
+
+/* ---------- Clientes (F7): cuenta corriente ---------- */
+
+.medios--en-linea {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cuenta__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-sm);
+}
+
+.cuenta__saldo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding: var(--space-sm) 0;
+  border-block: var(--rule-hair) solid var(--color-rule);
+  font-weight: var(--peso-fuerte);
+}
+
+.cuenta__saldo .monto {
+  font-size: var(--text-3xl);
+}
+
+.tabla--cuenta {
+  font-size: var(--text-sm);
 }

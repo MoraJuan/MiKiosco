@@ -43,6 +43,10 @@ interface EstadoDeLaVenta {
   ultima: { totalCentavos: Centavos; vueltoCentavos: Centavos } | null
   /** Mientras se guarda la venta no se aceptan más pagos. */
   guardando: boolean
+  /** A quién se le fía, si se eligió fiado en el cobro. */
+  cliente: { id: string; nombre: string } | null
+  /** Se está eligiendo el cliente para fiar: el cobro muestra el buscador de clientes. */
+  eligiendoCliente: boolean
 }
 
 export const useVenta = create<EstadoDeLaVenta>(() => ({
@@ -52,7 +56,9 @@ export const useVenta = create<EstadoDeLaVenta>(() => ({
   medio: 'efectivo',
   aviso: null,
   ultima: null,
-  guardando: false
+  guardando: false,
+  cliente: null,
+  eligiendoCliente: false
 }))
 
 const set = useVenta.setState
@@ -82,6 +88,8 @@ function agregar(producto: ProductoVendible, cantidad: number) {
     carrito,
     elegido: carrito.items.findIndex((i) => i.productoId === producto.id),
     cobro: null,
+    cliente: null,
+    eligiendoCliente: false,
     aviso: null,
     ultima: null
   })
@@ -164,6 +172,8 @@ function actualizarCarrito(carrito: Carrito) {
     carrito,
     elegido: Math.max(0, Math.min(s.elegido, carrito.items.length - 1)),
     cobro: null,
+    cliente: null,
+    eligiendoCliente: false,
     aviso: null
   }))
 }
@@ -179,15 +189,31 @@ function cobrar() {
     set({ aviso: { tipo: 'info', texto: 'No hay productos para cobrar. Escaneá el primero.' } })
     return
   }
-  set({ cobro: iniciarCobro(totalDelCarrito(carrito)), medio: 'efectivo', aviso: null, ultima: null })
+  set({ cobro: iniciarCobro(totalDelCarrito(carrito)), medio: 'efectivo', aviso: null, ultima: null, cliente: null, eligiendoCliente: false })
 }
 
 export function cancelarCobro() {
-  set({ cobro: null, aviso: null })
+  set({ cobro: null, aviso: null, cliente: null, eligiendoCliente: false })
 }
 
+/** Elige el medio del próximo pago. Fiado pide el cliente la primera vez; si ya se eligió, sigue con ese. */
 export function elegirMedio(medio: MedioDePago) {
-  set({ medio, aviso: null })
+  set((s) => ({ medio, aviso: null, eligiendoCliente: medio === 'cuenta_corriente' && s.cliente === null }))
+}
+
+/** Fija a quién se le fía y vuelve al monto, con fiado como medio. */
+export function elegirCliente(cliente: { id: string; nombre: string }) {
+  set({ cliente, medio: 'cuenta_corriente', eligiendoCliente: false, aviso: null })
+}
+
+/** Deja de elegir cliente sin elegir ninguno: vuelve al efectivo (si ya había uno, sigue fiado a ese). */
+export function dejarDeElegirCliente() {
+  set((s) => (s.cliente ? { eligiendoCliente: false, aviso: null } : { eligiendoCliente: false, medio: 'efectivo', aviso: null }))
+}
+
+/** Para cambiar el cliente al que se fía. */
+export function cambiarCliente() {
+  set({ medio: 'cuenta_corriente', eligiendoCliente: true, aviso: null })
 }
 
 export function sacarUltimoPago() {
@@ -200,8 +226,12 @@ export function sacarUltimoPago() {
  * venta, la guarda en la base local y deja la caja lista para la siguiente, con el vuelto a la vista.
  */
 export async function pagar(montoCentavos?: Centavos): Promise<void> {
-  const { cobro, medio, carrito, guardando } = get()
+  const { cobro, medio, carrito, guardando, cliente } = get()
   if (!cobro || guardando) return
+  if (medio === 'cuenta_corriente' && !cliente) {
+    set({ eligiendoCliente: true, aviso: { tipo: 'error', texto: 'Para fiar, elegí a qué cliente.' } })
+    return
+  }
   const pago = registrarPago(cobro, medio, montoCentavos)
   if (!pago.ok) {
     set({ aviso: { tipo: 'error', texto: pago.error } })
@@ -212,7 +242,7 @@ export async function pagar(montoCentavos?: Centavos): Promise<void> {
     set({ cobro: pago.cobro, medio: 'efectivo', aviso: null })
     return
   }
-  const cierre = cerrarVenta(carrito, pago.cobro)
+  const cierre = cerrarVenta(carrito, pago.cobro, { clienteId: cliente?.id ?? null })
   if (!cierre.ok) {
     set({ aviso: { tipo: 'error', texto: cierre.error } })
     return
@@ -228,6 +258,8 @@ export async function pagar(montoCentavos?: Centavos): Promise<void> {
       medio: 'efectivo',
       aviso: null,
       guardando: false,
+      cliente: null,
+      eligiendoCliente: false,
       ultima: { totalCentavos: cierre.venta.totalCentavos, vueltoCentavos: cierre.venta.vueltoCentavos }
     })
   } catch {
