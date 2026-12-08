@@ -2,7 +2,7 @@
   "name": "@kiosco/api",
   "version": "0.1.0",
   "private": true,
-  "description": "API de Kiosco en Hono: recibe ventas, sirve el catálogo y concentra las integraciones externas",
+  "description": "API de MiKiosco en Hono: recibe ventas, sirve el catálogo y concentra las integraciones externas",
   "type": "module",
   "exports": {
     "./app": "./src/app.ts"

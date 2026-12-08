@@ -2,7 +2,7 @@
   "name": "@kiosco/caja",
   "version": "0.1.0",
   "private": true,
-  "description": "La app de mostrador de Kiosco: React, instalable como PWA, funciona sin internet",
+  "description": "La app de mostrador de MiKiosco: React, instalable como PWA, funciona sin internet",
   "type": "module",
   "scripts": {
     "dev": "vite",

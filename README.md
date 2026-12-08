@@ -2,7 +2,7 @@
 
 <img src="packages/caja/public/icono.svg" alt="" width="72" height="72">
 
-# Kiosco
+# MiKiosco
 
 **Punto de venta para kioscos y almacenes de barrio que sigue cobrando aunque se corte internet.**
 
@@ -16,14 +16,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/cobro-oscuro.png">
-  <img src="docs/capturas/cobro.png" alt="La pantalla de venta de Kiosco: cinco productos escaneados, total de $ 11.030 y el panel de cobro con los medios de pago y sus teclas">
+  <img src="docs/capturas/cobro.png" alt="La pantalla de venta de MiKiosco: cinco productos escaneados, total de $ 11.030 y el panel de cobro con los medios de pago y sus teclas">
 </picture>
 
 <p align="center"><sub>La venta completa se hace con el teclado: código, Enter, Enter, Enter y está cobrada.</sub></p>
 
 ## Por qué existe
 
-En un kiosco quien cobra tiene cola, una PC vieja y un lector de códigos. Si el sistema tarda, se cuelga o depende de que ande el wifi, vuelve el cuaderno. Kiosco está pensado alrededor de tres reglas:
+En un kiosco quien cobra tiene cola, una PC vieja y un lector de códigos. Si el sistema tarda, se cuelga o depende de que ande el wifi, vuelve el cuaderno. MiKiosco está pensado alrededor de tres reglas:
 
 1. **Cobrar en menos de 3 segundos.** Todo se maneja con el teclado y el lector; el mouse es opcional.
 2. **Vender aunque se corte internet.** La caja tiene su propia base y sube lo vendido cuando vuelve la red.
@@ -111,7 +111,7 @@ packages/
 
 ## Estado
 
-Kiosco está en su primera etapa, el piloto web: todo lo de las capturas funciona hoy. Las etapas siguientes (la caja como app de escritorio con Tauri y ticketera, Mercado Pago y factura electrónica de ARCA, el panel del dueño para el celular y multi-sucursal) están planificadas como [milestones](https://github.com/MoraJuan/kiosco/milestones), con cada tarea como issue en el [tablero del proyecto](https://github.com/users/MoraJuan/projects/1).
+MiKiosco está en su primera etapa, el piloto web: todo lo de las capturas funciona hoy. Las etapas siguientes (la caja como app de escritorio con Tauri y ticketera, Mercado Pago y factura electrónica de ARCA, el panel del dueño para el celular y multi-sucursal) están planificadas como [milestones](https://github.com/MoraJuan/kiosco/milestones), con cada tarea como issue en el [tablero del proyecto](https://github.com/users/MoraJuan/projects/1).
 
 ## Contribuir
 

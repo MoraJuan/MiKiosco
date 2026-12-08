@@ -13,8 +13,8 @@ export default defineConfig({
       // Sin red, cualquier navegación abre la caja desde el precache; lo de /api nunca sale de ahí.
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallbackDenylist: [/^\/api\//] },
       manifest: {
-        name: 'Kiosco',
-        short_name: 'Kiosco',
+        name: 'MiKiosco',
+        short_name: 'MiKiosco',
         description: 'Caja de mostrador',
         lang: 'es-AR',
         display: 'standalone',

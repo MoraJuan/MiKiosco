@@ -79,7 +79,7 @@ function CajaConSesion() {
       <aside className="lateral-app">
         <div className="marca">
           <IconoBolsa tamano={40} />
-          <span>Kiosco</span>
+          <span>MiKiosco</span>
         </div>
         <nav className="navegacion" aria-label="Pantallas">
           {pantallas.map((p) => {

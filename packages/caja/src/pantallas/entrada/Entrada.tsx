@@ -53,7 +53,7 @@ export function Entrada() {
       <form className="entrada-a-caja__tarjeta" onSubmit={enviar} aria-labelledby="titulo-entrada">
         <div className="entrada-a-caja__marca">
           <IconoBolsa tamano={44} />
-          <span>Kiosco</span>
+          <span>MiKiosco</span>
         </div>
         <h1 id="titulo-entrada" className="panel-carga__titulo">
           Entrá con tu usuario
