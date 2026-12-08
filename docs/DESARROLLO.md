@@ -1,6 +1,6 @@
 # Desarrollo
 
-Cómo levantar Kiosco en tu máquina, configurar la base y correr las verificaciones. Para la arquitectura y la organización del código, ver [ARQUITECTURA.md](ARQUITECTURA.md).
+Cómo levantar MiKiosco en tu máquina, configurar la base y correr las verificaciones. Para la arquitectura y la organización del código, ver [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ## Correr
 

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instrucciones para agentes que trabajan en Kiosco. Qué es la app está en [README.md](README.md); cómo correrla, en [docs/DESARROLLO.md](docs/DESARROLLO.md), y cómo está organizado el código, en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+Instrucciones para agentes que trabajan en MiKiosco. Qué es la app está en [README.md](README.md); cómo correrla, en [docs/DESARROLLO.md](docs/DESARROLLO.md), y cómo está organizado el código, en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Dónde vive cada cosa
 

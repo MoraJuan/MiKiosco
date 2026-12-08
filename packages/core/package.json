@@ -2,7 +2,7 @@
   "name": "@kiosco/core",
   "version": "0.1.0",
   "private": true,
-  "description": "Dominio de Kiosco: precios, montos y reglas compartidas por la caja y la API. Sin React, DOM ni Node.",
+  "description": "Dominio de MiKiosco: precios, montos y reglas compartidas por la caja y la API. Sin React, DOM ni Node.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

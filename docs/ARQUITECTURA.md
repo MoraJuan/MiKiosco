@@ -1,6 +1,6 @@
 # Arquitectura
 
-Cómo está armado Kiosco por dentro: el stack y por qué, las reglas del modelo y qué hace cada paquete. Para levantarlo en local, ver [DESARROLLO.md](DESARROLLO.md).
+Cómo está armado MiKiosco por dentro: el stack y por qué, las reglas del modelo y qué hace cada paquete. Para levantarlo en local, ver [DESARROLLO.md](DESARROLLO.md).
 
 ## Stack
 
